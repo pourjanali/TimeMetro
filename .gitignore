@@ -1,0 +1,15 @@
+# Secrets & local env
+.env
+telegram-bot/.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
