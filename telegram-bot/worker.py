@@ -14,14 +14,15 @@ callback_data. Timetable data is bundled via bot/timetables.py.
 from __future__ import annotations
 
 import hmac
+import json
 import logging
-import os
 from typing import Any
+from urllib.parse import urlparse
 
-from workers import Response, WorkerEntrypoint
+from workers import Response, WorkerEntrypoint, fetch
 
 from bot.data import load_metro_data
-from bot.webhook import execute_calls, handle_update
+from bot.webhook import handle_update
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("timemetro.worker")
@@ -35,12 +36,25 @@ except Exception:
     METRO = None  # type: ignore[assignment]
 
 
-def _get_secret(env: Any) -> str:
-    """Read TELEGRAM_BOT_TOKEN from Worker secrets/env."""
-    token = getattr(env, "TELEGRAM_BOT_TOKEN", None) or os.environ.get(
-        "TELEGRAM_BOT_TOKEN", ""
-    )
-    return (token or "").strip()
+def _get_secret(env: Any, name: str) -> str:
+    """Read a Worker secret/env var. Returns '' when missing."""
+    value = None
+    try:
+        value = getattr(env, name, None)
+    except Exception:  # noqa: BLE001 — env proxy can raise for missing keys
+        value = None
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _header(request: Any, name: str) -> str:
+    """Read a request header. JS Headers.get takes exactly one argument."""
+    try:
+        got = request.headers.get(name)
+    except Exception:  # noqa: BLE001
+        return ""
+    return "" if got is None else str(got)
 
 
 def _valid_secret_header(request: Any, env: Any) -> bool:
@@ -49,24 +63,27 @@ def _valid_secret_header(request: Any, env: Any) -> bool:
     (X-Telegram-Bot-Api-Secret-Token header). If unset, allow
     (Telegram still only knows the webhook URL).
     """
-    expected = getattr(env, "WEBHOOK_SECRET", None) or os.environ.get(
-        "WEBHOOK_SECRET", ""
-    )
+    expected = _get_secret(env, "WEBHOOK_SECRET")
     if not expected:
         return True
-    got = request.headers.get("x-telegram-bot-api-secret-token", "")
-    return hmac.compare_digest(str(got), str(expected))
+    got = _header(request, "X-Telegram-Bot-Api-Secret-Token")
+    return hmac.compare_digest(got, expected)
 
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
-        from urllib.parse import urlparse
-
         path = urlparse(request.url).path
 
         if path == "/health":
             return Response.json(
-                {"ok": METRO is not None, "stations": len(METRO.stations) if METRO else 0}
+                {
+                    "ok": METRO is not None,
+                    "stations": len(METRO.stations) if METRO else 0,
+                    "has_token": bool(_get_secret(self.env, "TELEGRAM_BOT_TOKEN")),
+                    "has_webhook_secret": bool(
+                        _get_secret(self.env, "WEBHOOK_SECRET")
+                    ),
+                }
             )
 
         if path != "/webhook":
@@ -79,18 +96,24 @@ class Default(WorkerEntrypoint):
             return Response.json({"error": "timetable not loaded"}, status=500)
 
         if not _valid_secret_header(request, self.env):
-            # Do not leak details to unauthenticated callers
+            logger.warning("webhook rejected: bad/missing secret token")
             return Response.json({"error": "unauthorized"}, status=401)
 
-        token = _get_secret(self.env)
+        token = _get_secret(self.env, "TELEGRAM_BOT_TOKEN")
         if not token:
             logger.error("TELEGRAM_BOT_TOKEN secret is not set")
             return Response.json({"error": "server misconfigured"}, status=500)
 
         try:
-            update: dict = await request.json()
+            # json.loads(await request.text()) guarantees a plain Python dict
+            # regardless of FFI proxy quirks.
+            update: dict = json.loads(await request.text())
         except Exception:
+            logger.warning("webhook rejected: invalid JSON body")
             return Response.json({"error": "invalid JSON"}, status=400)
+
+        if not isinstance(update, dict):
+            return Response.json({"error": "invalid update shape"}, status=400)
 
         try:
             calls = handle_update(update, METRO)
@@ -100,13 +123,22 @@ class Default(WorkerEntrypoint):
             return Response.json({"ok": False, "handled": False})
 
         results = await _execute_async(token, calls)
+
+        failed = [r for r in results if r.get("error") or r.get("status", 200) >= 400]
+        if failed:
+            # Non-2xx so Telegram schedules a retry and getWebhookInfo
+            # surfaces last_error_message for debugging.
+            logger.error("Telegram API failures: %s", failed)
+            return Response.json(
+                {"ok": False, "calls": len(calls), "failures": failed},
+                status=502,
+            )
+
         return Response.json({"ok": True, "calls": len(calls), "results": len(results)})
 
 
 async def _execute_async(token: str, calls: list) -> list[dict]:
-    """Execute API calls with outbound fetch (async, Workers-native)."""
-    import json
-
+    """Execute Bot API calls via the Workers-native fetch (from workers pkg)."""
     from bot.webhook import API_BASE
 
     results: list[dict] = []
@@ -119,17 +151,14 @@ async def _execute_async(token: str, calls: list) -> list[dict]:
                 headers={"Content-Type": "application/json"},
                 body=json.dumps(call.payload),
             )
-            body = await resp.text()
-            results.append({"status": resp.status})
+            status = int(resp.status)
+            body_text = await resp.text()
+            entry: dict[str, Any] = {"method": call.method, "status": status}
+            if status >= 400:
+                # Include Telegram's error description (never the token)
+                entry["detail"] = body_text[:300]
+            results.append(entry)
         except Exception as exc:  # noqa: BLE001
             logger.warning("API call %s failed: %s", call.method, exc)
-            results.append({"error": str(exc)})
+            results.append({"method": call.method, "error": str(exc)})
     return results
-
-
-# Workers runtime provides a global `fetch`; declare a stub for type checkers
-try:
-    fetch  # noqa: B018 — may be injected by runtime
-except NameError:  # pragma: no cover — local/test environment
-    async def fetch(*_args, **_kwargs):  # type: ignore[no-redef]
-        raise RuntimeError("fetch() only exists inside the Workers runtime")
