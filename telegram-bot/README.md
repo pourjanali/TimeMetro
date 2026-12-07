@@ -119,7 +119,7 @@ telegram-bot/
 ├── scripts/set_webhook.py
 ├── tests/test_bot.py    # ۱۷ تست بدون شبکه
 ├── holidays.json        # تعطیلات قمری — سالانه به‌روز شود
-├── pyproject.toml / requirements.txt / .env.example
+├── pyproject.toml / .env.example
 ```
 
 ## 📅 تعطیلات
