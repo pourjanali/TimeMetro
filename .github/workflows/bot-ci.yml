@@ -164,18 +164,32 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$DEPLOY_RC" -ne 0 ]; then
             echo "::error::pywrangler deploy failed with exit code $DEPLOY_RC"
-            # Emit the tail of the log as annotations (readable via API)
             tail -30 /tmp/deploy.log | while IFS= read -r line; do
               echo "::error::$line"
             done
             exit "$DEPLOY_RC"
           fi
-          # Extract the workers.dev URL for later steps
+
+          # 1) Try parsing a workers.dev URL from the deploy output
           URL=$(grep -oE 'https://[a-z0-9-]+\.workers\.dev[^ )"]*' /tmp/deploy.log | head -1 || true)
+
+          # 2) Fallback: ask Cloudflare for the account's workers.dev
+          #    subdomain and construct https://<name>.<subdomain>.workers.dev
           if [ -z "$URL" ]; then
-            echo "::warning::Could not detect Worker URL from deploy output"
+            SUBDOMAIN=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+              | python3 -c "import sys,json; print(json.load(sys.stdin).get('result',{}).get('subdomain',''))" 2>/dev/null || true)
+            if [ -n "$SUBDOMAIN" ]; then
+              URL="https://timemetro-bot.${SUBDOMAIN}.workers.dev"
+            fi
           fi
-          echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+
+          if [ -z "$URL" ]; then
+            echo "::warning::Could not determine Worker URL"
+          else
+            echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+            echo "Detected WORKER_URL=$URL"
+          fi
 
       - name: Upload deploy log
         if: failure()
