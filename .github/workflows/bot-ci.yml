@@ -150,7 +150,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -o pipefail
+          set +e
           uv run pywrangler deploy 2>&1 | tee /tmp/deploy.log
+          DEPLOY_RC=${PIPESTATUS[0]}
+          set -e
+          # Surface the full log in the run summary so it is readable
+          # even when raw log download fails
+          {
+            echo "### pywrangler deploy output (exit=$DEPLOY_RC)"
+            echo '```'
+            tail -c 12000 /tmp/deploy.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DEPLOY_RC" -ne 0 ]; then
+            echo "::error::pywrangler deploy failed with exit code $DEPLOY_RC"
+            exit "$DEPLOY_RC"
+          fi
           # Extract the workers.dev URL for later steps
           URL=$(grep -oE 'https://[a-z0-9-]+\.workers\.dev[^ )"]*' /tmp/deploy.log | head -1 || true)
           if [ -z "$URL" ]; then
