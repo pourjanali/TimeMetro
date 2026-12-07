@@ -113,6 +113,10 @@ def test_messages():
         s = M.build_summary_for(METRO, 5, mode, "normal", now=now)
         assert "ایستگاه استاد شهریار" in s and "دقیقه" in s
         assert s.count("<b>") == s.count("</b>")
+        # day-type is plain — no auto/manual suffix for the user
+        assert "خودکار" not in s and "دستی" not in s
+        # three upcoming trains with progressive labels
+        assert "بعدی" in s and "بعدی‌تر" in s and "بعدی‌تر‌تر" in s
         f = M.build_full_for(METRO, 5, mode, "normal", now=now)
         assert "جدول کامل" in f and "➡️" in f
         assert len(f) < 4000
@@ -120,7 +124,7 @@ def test_messages():
     f_h = M.build_full_for(METRO, 0, "h", "normal", now=now)
     # holiday first dir1 time at station 0 is 07:30
     assert "۰۷:۳۰" in f_h
-    print("✓ build_summary_for/build_full_for both modes")
+    print("✓ build_summary_for/build_full_for: labels, no auto/manual suffix")
 
 
 def test_keyboards():
@@ -179,16 +183,17 @@ def test_webhook_mentioned_command():
 
 
 def test_webhook_station_flow():
-    # menu selection (sel:) → collapse menu + SEND a new station card
+    # menu selection (sel:) → delete menu + SEND a new station card
     calls = handle_update(_cb("sel:0:a"), METRO)
     assert calls[0].method == "answerCallbackQuery"
-    assert calls[1].method == "editMessageText"  # collapse menu
-    assert "ایستگاه انتخاب شد" in calls[1].payload["text"]
-    assert calls[1].payload["reply_markup"]["inline_keyboard"] == []
+    assert calls[1].method == "deleteMessage"  # menu is removed
+    assert calls[1].payload["message_id"] == 200
     assert calls[2].method == "sendMessage"  # NEW card arrives as a message
     text = calls[2].payload["text"]
     assert "ائل گؤلی" in text
     assert "به سمت" in text
+    assert "بعدی‌تر‌تر" in text
+    assert "خودکار" not in text and "دستی" not in text
     kb = calls[2].payload["reply_markup"]["inline_keyboard"]
     assert kb[0][0]["callback_data"] == "full:0:a"
 
@@ -197,9 +202,8 @@ def test_webhook_station_flow():
     assert calls2[0].method == "answerCallbackQuery"
     assert calls2[1].method == "editMessageText"
     assert "روز تعطیل" in calls2[1].payload["text"]
-    assert "دستی" in calls2[1].payload["text"]
     assert calls2[1].payload["reply_markup"]["inline_keyboard"][1][0]["callback_data"] == "st:0:h"
-    print("✓ webhook sel→new card, st→in-place refresh")
+    print("✓ webhook sel→delete menu + new card, st→in-place refresh")
 
 
 def test_webhook_day_toggle():
@@ -208,13 +212,17 @@ def test_webhook_day_toggle():
     calls = handle_update(_cb("day:0:a"), METRO)
     text = calls[1].payload["text"]
     if today_is == "normal":
-        assert "روز تعطیل" in text and "دستی" in text
+        assert "روز تعطیل" in text
     else:
         assert "روز عادی" in text
-    # from forced mode → back to auto
+    # header never leaks auto/manual detection
+    assert "خودکار" not in text and "دستی" not in text
+    # from forced mode → back to auto (shows the real day type again)
     calls2 = handle_update(_cb("day:0:h"), METRO)
-    assert "خودکار" in calls2[1].payload["text"]
-    print("✓ webhook day toggle: auto↔forced both directions")
+    real = S.day_label(S.day_type_for(S.tehran_today()))
+    assert real in calls2[1].payload["text"]
+    assert "خودکار" not in calls2[1].payload["text"]
+    print("✓ webhook day toggle: plain day label both directions")
 
 
 def test_webhook_full_and_menu():

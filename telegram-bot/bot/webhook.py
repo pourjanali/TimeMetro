@@ -16,19 +16,16 @@ from urllib.parse import urlencode
 from .data import MetroData
 from .messages import (
     HELP_TEXT,
-    MENU_DONE_TEXT,
     MENU_TEXT,
     WELCOME_TEXT,
     MODE_AUTO,
     build_full_for,
     build_summary_for,
-    mode_label,
     next_mode,
     split_message,
 )
 from .keyboards import (
     full_keyboard,
-    no_keyboard,
     stations_keyboard,
     summary_keyboard,
 )
@@ -88,6 +85,11 @@ def _answer(callback_id: str, text: str | None = None) -> ApiCall:
     if text:
         payload["text"] = text
     return ApiCall("answerCallbackQuery", payload)
+
+
+def _delete(chat_id: int, message_id: int) -> ApiCall:
+    """Remove a message (used to clear the menu after a selection)."""
+    return ApiCall("deleteMessage", {"chat_id": chat_id, "message_id": message_id})
 
 
 # ---------------------------------------------------------------------------
@@ -185,11 +187,9 @@ def _handle_callback(
             mode = next_mode(mode, today)
 
         if parts[0] == "sel":
-            # Fresh pick from the menu → collapse menu, SEND a new station
+            # Fresh pick from the menu → delete the list, SEND a new station
             # card so the user sees a message arrive (no in-place "loading").
-            calls.append(
-                _edit(chat_id, message_id, MENU_DONE_TEXT, no_keyboard())
-            )
+            calls.append(_delete(chat_id, message_id))
             text = build_summary_for(metro, station_idx, mode, today, now=now)
             calls.append(
                 _send(
@@ -203,8 +203,6 @@ def _handle_callback(
         if parts[0] in ("st", "day"):
             # Refresh / day-toggle → update the card in place (fast, no spam)
             text = build_summary_for(metro, station_idx, mode, today, now=now)
-            if mode != MODE_AUTO:
-                text += f"\n\n<i>نوع روز: {mode_label(mode, today)}</i>"
             calls.append(
                 _edit(
                     chat_id,

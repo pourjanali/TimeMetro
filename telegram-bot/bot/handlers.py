@@ -14,19 +14,16 @@ from telegram.ext import ContextTypes
 from .data import MetroData
 from .keyboards import (
     full_keyboard,
-    no_keyboard,
     stations_keyboard as _stations_rows,
     summary_keyboard as _summary_rows,
 )
 from .messages import (
     HELP_TEXT,
-    MENU_DONE_TEXT,
     MENU_TEXT,
     WELCOME_TEXT,
     MODE_AUTO,
     build_full_for,
     build_summary_for,
-    mode_label,
     next_mode,
 )
 from .schedule import day_type_for, tehran_today
@@ -99,12 +96,11 @@ async def on_select(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     today = _today()
 
     await q.answer()
-    # Collapse the menu so the user's eye follows the new card below
-    await q.edit_message_text(
-        MENU_DONE_TEXT,
-        reply_markup=_to_markup(no_keyboard()),
-        parse_mode=ParseMode.HTML,
-    )
+    # Remove the menu so the new card is the only thing left in view
+    try:
+        await q.message.delete()
+    except Exception:  # noqa: BLE001 — old messages may be undeletable
+        pass
     text = build_summary_for(metro, station_idx, mode, today)
     await context.bot.send_message(
         chat_id=q.message.chat.id,
@@ -139,8 +135,6 @@ async def _on_card(update, context, render_full: bool) -> None:
         return
 
     text = build_summary_for(metro, station_idx, mode, today)
-    if mode != MODE_AUTO:
-        text += f"\n\n<i>نوع روز: {mode_label(mode, today)}</i>"
     await q.answer()
     await q.edit_message_text(
         text,

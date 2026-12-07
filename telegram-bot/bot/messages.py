@@ -12,11 +12,9 @@ from .schedule import (
     fa_number,
     fa_time,
     jalali_today,
-    minutes_remaining,
     next_train_index,
     now_hhmmss,
     service_status,
-    tehran_now,
     upcoming,
 )
 
@@ -52,9 +50,8 @@ def next_mode(mode: str, today: str) -> str:
 
 
 def mode_label(mode: str, today: str) -> str:
-    concrete = resolve_mode(mode, today)
-    suffix = {"a": "خودکار", "n": "دستی", "h": "دستی"}[mode]
-    return f"{day_label(concrete)} ({suffix})"
+    """Just the day type — users don't care how it was detected."""
+    return day_label(resolve_mode(mode, today))
 
 
 def short_dir(title: str) -> str:
@@ -65,14 +62,12 @@ def short_dir(title: str) -> str:
     return title
 
 
-def anchor(hhmmss: str):
-    """Build a Tehran datetime today at HH:MM:SS so countdowns share one clock."""
-    h, m, s = (int(x) for x in hhmmss.split(":"))
-    return tehran_now().replace(hour=h, minute=m, second=s, microsecond=0)
+# Labels for the next / next-next / next-next-next trains
+_UPCOMING_LABELS = ("بعدی", "بعدی‌تر", "بعدی‌تر‌تر")
 
 
 def _dir_block(title: str, times: list[str], now: str, accent: str) -> str:
-    """One direction section with a divider bar and up to two next trains."""
+    """One direction section: divider bar + the three next trains."""
     short = short_dir(title)
     lines = [f"<code>━━ {accent} {short} ━━</code>"]
 
@@ -81,24 +76,24 @@ def _dir_block(title: str, times: list[str], now: str, accent: str) -> str:
         lines.append("<i>برای این مسیر زمانی ثبت نشده است.</i>")
         return "\n".join(lines)
 
-    ups = upcoming(times, now, count=2)
-    if not ups:
-        mins_to_first = minutes_remaining(times[0], now=anchor(now))
-        lines.append(
-            f"🕓 اولین قطار <b>{fa_time(times[0])}</b> "
-            f"({fa_number(mins_to_first)} دقیقه دیگر)"
-        )
-        return "\n".join(lines)
-
-    for t, mins, is_next in ups:
-        when = "همین حالا" if mins <= 0 else f"{fa_number(mins)} دقیقه دیگر"
-        if is_next:
-            lines.append(f"🟢 <b>{fa_time(t)}</b> — {when}")
-        else:
-            lines.append(f"⚪ {fa_time(t)} — {when}")
-
     if status == "ended":
         lines.append("🔴 سرویس امروز به پایان رسیده است.")
+        return "\n".join(lines)
+
+    ups = upcoming(times, now, count=len(_UPCOMING_LABELS))
+    if not ups:
+        # safety net — service_status already covered ended/no-service
+        lines.append(f"🕓 اولین قطار <b>{fa_time(times[0])}</b>")
+        return "\n".join(lines)
+
+    for i, (t, mins, _is_next) in enumerate(ups):
+        label = _UPCOMING_LABELS[i] if i < len(_UPCOMING_LABELS) else f"{i + 1}"
+        when = "همین حالا" if mins <= 0 else f"{fa_number(mins)} دقیقه دیگر"
+        if i == 0:
+            lines.append(f"🟢 <b>{label}</b> — {fa_time(t)} · {when}")
+        else:
+            lines.append(f"⚪ <b>{label}</b> — {fa_time(t)} · {when}")
+
     return "\n".join(lines)
 
 
@@ -123,8 +118,6 @@ def build_summary_for(
         _dir_block(tt.direction1_title, dir1, now, "🔵"),
         "",
         _dir_block(tt.direction2_title, dir2, now, "🟢"),
-        "",
-        "<i>🔄 به‌روزرسانی با دکمه زیر · جدول کامل هم همین‌جا</i>",
     ]
     return "\n".join(parts)
 
@@ -183,9 +176,9 @@ WELCOME_TEXT = "\n".join(
         "👋 <b>سلام!</b>",
         "به ربات زمان‌بندی مترو تبریز خوش آمدید.",
         "",
-        "<code>━━ 🚇 ایستگاه مورد نظر ━━</code>",
-        "از فهرست زیر ایستگاه را بزنید تا",
-        "زمان دو قطار بعدی را ببینید.",
+        "<code>━━ 🚇 انتخاب ایستگاه ━━</code>",
+        "ایستگاه را از فهرست زیر بزنید تا زمان",
+        "<b>سه قطار بعدی</b> هر مسیر را ببینید.",
     ]
 )
 
@@ -194,25 +187,24 @@ HELP_TEXT = "\n".join(
         "📖 <b>راهنما</b>",
         "",
         "• ایستگاه را از فهرست انتخاب کنید",
-        "• <b>دو قطار بعدی</b> هر مسیر با شمارش معکوس",
+        "• <b>سه قطار بعدی</b> هر مسیر با شمارش معکوس",
+        "  (بعدی · بعدی‌تر · بعدی‌تر‌تر)",
         "• <b>جدول کامل</b> همه زمان‌ها (قطار بعدی ➡️)",
-        "• نوع روز <b>خودکار</b> تشخیص داده می‌شود",
-        "  (جمعه + تعطیلات رسمی)",
-        "• دکمه‌ها برای عوض دستی روز و تازه‌سازی",
+        "• نوع روز (عادی/تعطیل) خودکار تشخیص داده",
+        "  می‌شود — جمعه و تعطیلات رسمی",
+        "• دکمه‌ها برای تغییر روز و تازه‌سازی",
         "",
-        "داده‌ها از جدول رسمی TimeMetro می‌آیند.",
+        "داده‌ها از جدول رسمی TimeMetro.",
     ]
 )
 
 MENU_TEXT = "\n".join(
     [
         "🚇 <b>لیست ایستگاه‌ها</b>",
-        "<code>━━ خط۱ مترو تبریز ━━</code>",
+        "<code>━━ خط ۱ مترو تبریز ━━</code>",
         "ایستگاه موردنظر را انتخاب کنید:",
     ]
 )
-
-MENU_DONE_TEXT = "✅ ایستگاه انتخاب شد — کارت زیر همین پیام است."
 
 
 def split_message(text: str, limit: int = 4000) -> list[str]:
