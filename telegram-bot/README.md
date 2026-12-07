@@ -26,6 +26,33 @@
 .venv/bin/python telegram-bot/tests/test_bot.py
 ```
 
+## ⚙️ CI/CD با GitHub Actions
+
+ورک‌فلوی `.github/workflows/bot-ci.yml` دو job دارد:
+
+| Job | کی اجرا می‌شود | چه می‌کند |
+|---|---|---|
+| **Unit tests** | هر push/PR به فایل‌های مرتبط | ۱۷ تست + بررسی هم‌گامی `timetables.py` با `index.html` |
+| **Deploy Worker** | push به `main` یا **Run workflow دستی** | تست → deploy به Cloudflare → health check → ثبت webhook |
+
+### Secrets مورد نیاز (Settings → Secrets and variables → Actions)
+
+| Secret | اجباری؟ | توضیح |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | ✅ | توکن با مجوز Workers (Edit) از Cloudflare dashboard |
+| `CLOUDFLARE_ACCOUNT_ID` | ✅ | شناسه حساب Cloudflare |
+| `TELEGRAM_BOT_TOKEN` | ✅ | توکن @BotFather |
+| `WEBHOOK_SECRET` | ⬜ | هدر امنیتی webhook (توصیه‌شده) |
+
+### اجرا برای تست
+
+1. Secrets را در ریپو تنظیم کنید
+2. سربرگ **Actions** → **TimeMetro Bot CI/CD** → **Run workflow**
+3. تیک `deploy` (و در صورت نیاز `set_webhook`) را بزنید → **Run workflow**
+
+> push به شاخه‌های `arena/**` فقط job تست را اجرا می‌کند؛ deploy فقط از `main`
+> یا Run workflow دستی انجام می‌شود.
+
 ## 🖥 حالت local (توسعه)
 
 ```bash

@@ -1,0 +1,205 @@
+name: TimeMetro Bot CI/CD
+
+on:
+  push:
+    branches: [main, "arena/**"]
+    paths:
+      - "telegram-bot/**"
+      - "index.html"
+      - "tools/generate_timetables.py"
+      - ".github/workflows/bot-ci.yml"
+  pull_request:
+    paths:
+      - "telegram-bot/**"
+      - "index.html"
+      - "tools/generate_timetables.py"
+      - ".github/workflows/bot-ci.yml"
+  # Manual run from the Actions tab — lets you deploy from any branch
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to Cloudflare after tests pass"
+        type: boolean
+        default: true
+      set_webhook:
+        description: "Re-register Telegram webhook after deploy"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1) Tests + static checks — runs on every push / PR / manual run
+  # ---------------------------------------------------------------------------
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        working-directory: telegram-bot
+        run: uv sync
+
+      - name: Verify generated timetables match index.html
+        # Fails if someone edited csvData* in index.html without
+        # regenerating bot/timetables.py (the Worker would ship stale data).
+        # generate_timetables.py is stdlib-only — no venv needed.
+        run: |
+          python3 tools/generate_timetables.py
+          if ! git diff --exit-code telegram-bot/bot/timetables.py; then
+            echo "::error::bot/timetables.py is out of date. Run: python tools/generate_timetables.py"
+            exit 1
+          fi
+
+      - name: Run unit tests
+        working-directory: telegram-bot
+        run: uv run python tests/test_bot.py
+
+  # ---------------------------------------------------------------------------
+  # 2) Deploy to Cloudflare Workers — main pushes + manual dispatch
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy Worker
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$TELEGRAM_BOT_TOKEN" ] && missing="$missing TELEGRAM_BOT_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing"
+            echo "Add them under Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Node (wrangler)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        working-directory: telegram-bot
+        run: uv sync
+
+      - name: Regenerate timetables from index.html
+        # Always ship data that matches the live site, even if the
+        # committed copy drifted (the test job would catch it too)
+        run: python3 tools/generate_timetables.py
+
+      - name: Push Worker secrets
+        # wrangler secret put reads stdin when not a TTY
+        working-directory: telegram-bot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: |
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | uv run pywrangler secret put TELEGRAM_BOT_TOKEN
+          if [ -n "$WEBHOOK_SECRET" ]; then
+            printf '%s' "$WEBHOOK_SECRET" | uv run pywrangler secret put WEBHOOK_SECRET
+          else
+            echo "WEBHOOK_SECRET not set — skipping (optional but recommended)"
+          fi
+
+      - name: Deploy
+        working-directory: telegram-bot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          uv run pywrangler deploy 2>&1 | tee /tmp/deploy.log
+          # Extract the workers.dev URL for later steps
+          URL=$(grep -oE 'https://[a-z0-9-]+\.workers\.dev[^ )"]*' /tmp/deploy.log | head -1 || true)
+          if [ -z "$URL" ]; then
+            echo "::warning::Could not detect Worker URL from deploy output"
+          fi
+          echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Health check
+        if: env.WORKER_URL != ''
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "${WORKER_URL}/health" -o /tmp/health.json; then
+              echo "response: $(cat /tmp/health.json)"
+              if grep -qE '"ok":[[:space:]]*true' /tmp/health.json; then
+                echo "✅ Worker healthy"
+                exit 0
+              fi
+            fi
+            echo "attempt $i: not ready yet, retrying in 5s…"
+            sleep 5
+          done
+          echo "::error::Worker /health check failed"
+          exit 1
+
+      - name: Register Telegram webhook
+        if: >-
+          env.WORKER_URL != '' &&
+          ((github.event_name == 'workflow_dispatch' && inputs.set_webhook) ||
+           github.event_name == 'push')
+        working-directory: telegram-bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: |
+          export WEBHOOK_URL="${WORKER_URL}/webhook"
+          uv run python scripts/set_webhook.py
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### 🤖 TimeMetro Bot deploy"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Ref | \`${GITHUB_REF_NAME}\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Worker | ${WORKER_URL:-n/a} |"
+            if [ -n "${WORKER_URL:-}" ]; then
+              echo "| Health | ${WORKER_URL}/health |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
