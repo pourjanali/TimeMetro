@@ -126,20 +126,24 @@ def test_messages():
 def test_keyboards():
     rows = K.stations_keyboard(METRO.stations)
     assert len(rows) == 10
-    assert rows[0][0]["callback_data"] == "st:0:a"
+    assert rows[0][0]["callback_data"] == "sel:0:a"  # menu pick → new message
     assert all("text" in b and "callback_data" in b for r in rows for b in r)
-    # callback_data ≤ 64 bytes
+    # callback_data ≤ 64 bytes; labels carry RTL mark
+    from bot.messages import RLM
     for r in rows:
         for b in r:
             assert len(b["callback_data"].encode()) <= 64
+            if b["callback_data"] != "menu":
+                assert b["text"].startswith(RLM)
 
     sk = K.summary_keyboard(3, "a", "normal")
     assert sk[0][0]["callback_data"] == "full:3:a"
+    assert sk[1][0]["callback_data"] == "st:3:a"  # refresh edits in place
     # toggle button points to current mode (server computes next)
     assert sk[0][1]["callback_data"] == "day:3:a"
     fk = K.full_keyboard(3, "h")
     assert fk[0][0]["callback_data"] == "st:3:h"
-    print("✓ keyboards: grammar, 64-byte limit")
+    print("✓ keyboards: sel/st grammar, RTL labels, 64-byte limit")
 
 
 # ---------------------------------------------------------------------------
@@ -175,26 +179,32 @@ def test_webhook_mentioned_command():
 
 
 def test_webhook_station_flow():
-    # select station 0 in auto mode
-    calls = handle_update(_cb("st:0:a"), METRO)
+    # menu selection (sel:) → collapse menu + SEND a new station card
+    calls = handle_update(_cb("sel:0:a"), METRO)
     assert calls[0].method == "answerCallbackQuery"
-    assert calls[1].method == "editMessageText"
-    text = calls[1].payload["text"]
+    assert calls[1].method == "editMessageText"  # collapse menu
+    assert "ایستگاه انتخاب شد" in calls[1].payload["text"]
+    assert calls[1].payload["reply_markup"]["inline_keyboard"] == []
+    assert calls[2].method == "sendMessage"  # NEW card arrives as a message
+    text = calls[2].payload["text"]
     assert "ائل گؤلی" in text
-    assert "بعدی" in text
-    kb = calls[1].payload["reply_markup"]["inline_keyboard"]
+    assert "به سمت" in text
+    kb = calls[2].payload["reply_markup"]["inline_keyboard"]
     assert kb[0][0]["callback_data"] == "full:0:a"
-    # refresh keeps mode (h = forced holiday)
+
+    # refresh (st:) → edit card in place, mode preserved
     calls2 = handle_update(_cb("st:0:h"), METRO)
+    assert calls2[0].method == "answerCallbackQuery"
+    assert calls2[1].method == "editMessageText"
     assert "روز تعطیل" in calls2[1].payload["text"]
     assert "دستی" in calls2[1].payload["text"]
     assert calls2[1].payload["reply_markup"]["inline_keyboard"][1][0]["callback_data"] == "st:0:h"
-    print("✓ webhook station select + mode preserved on refresh")
+    print("✓ webhook sel→new card, st→in-place refresh")
 
 
 def test_webhook_day_toggle():
     # start auto on a normal day → toggle should force holiday
-    today_is = S.day_type_for(datetime.now().date())
+    today_is = S.day_type_for(S.tehran_today())
     calls = handle_update(_cb("day:0:a"), METRO)
     text = calls[1].payload["text"]
     if today_is == "normal":
@@ -234,6 +244,7 @@ def test_webhook_serializable():
     # every payload must be JSON-serializable (Worker sends via json.dumps)
     updates = [
         {"message": {"chat": {"id": 1}, "text": "/help"}},
+        _cb("sel:5:a"),
         _cb("st:5:a"),
         _cb("full:5:n"),
         _cb("day:5:h"),
@@ -264,6 +275,18 @@ def test_tehran_timezone():
     print(f"✓ Tehran timezone: {now.isoformat()} → {now_hhmmss()}")
 
 
+def test_rtl_and_short_dir():
+    from bot.messages import RLM, rtl, short_dir
+    assert rtl("جدول کامل").startswith(RLM)
+    assert short_dir("حرکت از ایستگاه به سمت ایستگاه نور") == "به سمت نور"
+    assert short_dir("حرکت از ایستگاه به سمت ایستگاه ائل گؤلی") == "به سمت ائل گؤلی"
+    # graphics: summary uses code dividers + real station name
+    s = M.build_summary_for(METRO, 0, "a", "normal", now="10:00:00")
+    assert "<code>━━" in s
+    assert f"ایستگاه {METRO.stations[0]}" in s
+    print("✓ RTL marks + short direction titles + code dividers")
+
+
 if __name__ == "__main__":
     test_load()
     test_fallback_embedded()
@@ -283,4 +306,5 @@ if __name__ == "__main__":
     test_webhook_bad_data()
     test_webhook_serializable()
     test_tehran_timezone()
+    test_rtl_and_short_dir()
     print("\nALL TESTS PASSED ✅")

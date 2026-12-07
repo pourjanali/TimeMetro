@@ -4,17 +4,18 @@ Each keyboard is a list of rows; each row is a list of
 {"text": ..., "callback_data": ...} dicts. Adapters convert these to
 python-telegram-bot InlineKeyboardMarkup (local mode) or raw
 reply_markup JSON (serverless webhook mode).
+
+callback_data grammar (stateless — no server memory):
+  menu                  → station list (edit current message)
+  sel:<idx>:<mode>      → pick station from menu → SEND new card
+  st:<idx>:<mode>       → refresh/update existing card (edit)
+  full:<idx>:<mode>     → full timetable (edit)
+  day:<idx>:<mode>      → switch mode (payload = current; server computes next)
 """
 
 from __future__ import annotations
 
-from .messages import MODE_AUTO, mode_label
-
-# callback_data grammar (all stateless — no server memory needed):
-#   menu                  → station list
-#   st:<idx>:<mode>       → summary for station (mode = a|n|h)
-#   full:<idx>:<mode>     → full timetable
-#   day:<idx>:<mode>      → switch mode (payload = current mode; server computes next)
+from .messages import MODE_AUTO, next_mode, rtl
 
 
 def _rows(keyboard: list[list[dict]]) -> list[list[dict]]:
@@ -22,28 +23,23 @@ def _rows(keyboard: list[list[dict]]) -> list[list[dict]]:
 
 
 def stations_keyboard(stations: list[str]) -> list[list[dict]]:
+    """Two-column grid in metro line order (El Goli → Nur), RTL labels."""
     rows: list[list[dict]] = []
     for i in range(0, len(stations), 2):
-        row = [{"text": stations[i], "callback_data": f"st:{i}:{MODE_AUTO}"}]
+        row = [{"text": rtl(stations[i]), "callback_data": f"sel:{i}:{MODE_AUTO}"}]
         if i + 1 < len(stations):
             row.append(
-                {"text": stations[i + 1], "callback_data": f"st:{i + 1}:{MODE_AUTO}"}
+                {"text": rtl(stations[i + 1]), "callback_data": f"sel:{i + 1}:{MODE_AUTO}"}
             )
         rows.append(row)
-    rows.append([{"text": "🔄 به‌روزرسانی فهرست", "callback_data": "menu"}])
+    rows.append([{"text": rtl("🔄 به‌روزرسانی فهرست"), "callback_data": "menu"}])
     return _rows(rows)
 
 
 def summary_keyboard(station_idx: int, mode: str, today: str) -> list[list[dict]]:
-    # Toggle button shows what pressing it will switch TO
-    from .messages import next_mode
-
-    nxt = next_mode(mode, today)
     if mode == MODE_AUTO:
         # pressing switches to explicit opposite of today
-        toggle_label = (
-            "روز تعطیل" if today == "normal" else "روز عادی"
-        )
+        toggle_label = "روز تعطیل" if today == "normal" else "روز عادی"
     else:
         toggle_label = "🔄 تشخیص خودکار"
 
@@ -51,17 +47,23 @@ def summary_keyboard(station_idx: int, mode: str, today: str) -> list[list[dict]
         [
             [
                 {
-                    "text": "📅 جدول کامل",
+                    "text": rtl("📅 جدول کامل"),
                     "callback_data": f"full:{station_idx}:{mode}",
                 },
-                {"text": toggle_label, "callback_data": f"day:{station_idx}:{mode}"},
+                {
+                    "text": rtl(toggle_label),
+                    "callback_data": f"day:{station_idx}:{mode}",
+                },
             ],
             [
                 {
-                    "text": "🔄 به‌روزرسانی",
+                    "text": rtl("🔄 تازه‌سازی"),
                     "callback_data": f"st:{station_idx}:{mode}",
                 },
-                {"text": "🔙 لیست ایستگاه‌ها", "callback_data": "menu"},
+                {
+                    "text": rtl("🔙 لیست ایستگاه‌ها"),
+                    "callback_data": "menu",
+                },
             ],
         ]
     )
@@ -72,10 +74,18 @@ def full_keyboard(station_idx: int, mode: str) -> list[list[dict]]:
         [
             [
                 {
-                    "text": "🔙 خلاصه",
+                    "text": rtl("🔙 خلاصه"),
                     "callback_data": f"st:{station_idx}:{mode}",
                 },
-                {"text": "لیست ایستگاه‌ها", "callback_data": "menu"},
+                {
+                    "text": rtl("لیست ایستگاه‌ها"),
+                    "callback_data": "menu",
+                },
             ]
         ]
     )
+
+
+def no_keyboard() -> list[list[dict]]:
+    """Empty keyboard — used to collapse a menu after a selection."""
+    return []

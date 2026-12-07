@@ -12,10 +12,15 @@ from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
 from .data import MetroData
-from .keyboards import full_keyboard, stations_keyboard as _stations_rows
-from .keyboards import summary_keyboard as _summary_rows
+from .keyboards import (
+    full_keyboard,
+    no_keyboard,
+    stations_keyboard as _stations_rows,
+    summary_keyboard as _summary_rows,
+)
 from .messages import (
     HELP_TEXT,
+    MENU_DONE_TEXT,
     MENU_TEXT,
     WELCOME_TEXT,
     MODE_AUTO,
@@ -29,11 +34,6 @@ from .schedule import day_type_for, tehran_today
 
 def _data(context: ContextTypes.DEFAULT_TYPE) -> MetroData:
     return context.application.bot_data["metro"]
-
-
-def _mode(context: ContextTypes.DEFAULT_TYPE) -> str:
-    """Stateless UI mode stored only for the local session convenience."""
-    return context.user_data.get("mode", MODE_AUTO)
 
 
 def _to_markup(rows: list[list[dict]]) -> InlineKeyboardMarkup:
@@ -80,10 +80,42 @@ async def cmd_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Callbacks — grammar: st:<idx>:<mode> / full:<idx>:<mode> / day:<idx>:<mode>
+# Callbacks — grammar: sel/st/full/day : <idx> : <mode>
+#   sel  → collapse menu, SEND a new station card
+#   st   → refresh card in place
+#   full → edit card into full timetable
+#   day  → toggle day type in place
 # ---------------------------------------------------------------------------
 
-async def _on_station(update, context, render_full: bool) -> None:
+async def on_select(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Station picked from the menu → new message (no in-place loading)."""
+    q = update.callback_query
+    assert q and q.data
+    parts = q.data.split(":")
+    station_idx = int(parts[1])
+    mode = parts[2] if len(parts) > 2 else MODE_AUTO
+
+    metro = _data(context)
+    today = _today()
+
+    await q.answer()
+    # Collapse the menu so the user's eye follows the new card below
+    await q.edit_message_text(
+        MENU_DONE_TEXT,
+        reply_markup=_to_markup(no_keyboard()),
+        parse_mode=ParseMode.HTML,
+    )
+    text = build_summary_for(metro, station_idx, mode, today)
+    await context.bot.send_message(
+        chat_id=q.message.chat.id,
+        text=text,
+        reply_markup=_to_markup(_summary_rows(station_idx, mode, today)),
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def _on_card(update, context, render_full: bool) -> None:
+    """Refresh / day-toggle / full — edit the card in place."""
     q = update.callback_query
     assert q and q.data
     parts = q.data.split(":")
@@ -118,15 +150,15 @@ async def _on_station(update, context, render_full: bool) -> None:
 
 
 async def on_station(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await _on_station(update, context, render_full=False)
+    await _on_card(update, context, render_full=False)
 
 
 async def on_full(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await _on_station(update, context, render_full=True)
+    await _on_card(update, context, render_full=True)
 
 
 async def on_day(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await _on_station(update, context, render_full=False)
+    await _on_card(update, context, render_full=False)
 
 
 async def on_unknown(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

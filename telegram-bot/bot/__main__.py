@@ -20,7 +20,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
 from .data import load_metro_data
 from .handlers import cmd_help, cmd_menu, cmd_start, on_full, on_station, on_unknown
-from .handlers import on_day
+from .handlers import on_day, on_select
 
 logging.basicConfig(
     format="%(asctime)s %(name)s %(levelname)s %(message)s",
@@ -61,6 +61,7 @@ def main() -> int:
     app.add_handler(CommandHandler("menu", cmd_menu))
 
     app.add_handler(CallbackQueryHandler(cmd_menu, pattern=r"^menu$"))
+    app.add_handler(CallbackQueryHandler(on_select, pattern=r"^sel:\d+:[anh]$"))
     app.add_handler(CallbackQueryHandler(on_station, pattern=r"^st:\d+:[anh]$"))
     app.add_handler(CallbackQueryHandler(on_full, pattern=r"^full:\d+:[anh]$"))
     app.add_handler(CallbackQueryHandler(on_day, pattern=r"^day:\d+:[anh]$"))

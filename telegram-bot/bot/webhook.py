@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 from .data import MetroData
 from .messages import (
     HELP_TEXT,
+    MENU_DONE_TEXT,
     MENU_TEXT,
     WELCOME_TEXT,
     MODE_AUTO,
@@ -23,10 +24,14 @@ from .messages import (
     build_summary_for,
     mode_label,
     next_mode,
-    resolve_mode,
     split_message,
 )
-from .keyboards import full_keyboard, stations_keyboard, summary_keyboard
+from .keyboards import (
+    full_keyboard,
+    no_keyboard,
+    stations_keyboard,
+    summary_keyboard,
+)
 from .schedule import day_type_for, tehran_now, tehran_today
 
 logger = logging.getLogger(__name__)
@@ -163,7 +168,7 @@ def _handle_callback(
         )
         return calls
 
-    if len(parts) >= 2 and parts[0] in ("st", "full", "day"):
+    if len(parts) >= 2 and parts[0] in ("sel", "st", "full", "day"):
         try:
             station_idx = int(parts[1])
         except ValueError:
@@ -179,9 +184,25 @@ def _handle_callback(
             # payload carries CURRENT mode; compute the toggle target
             mode = next_mode(mode, today)
 
-        if parts[0] in ("st", "day"):
+        if parts[0] == "sel":
+            # Fresh pick from the menu → collapse menu, SEND a new station
+            # card so the user sees a message arrive (no in-place "loading").
+            calls.append(
+                _edit(chat_id, message_id, MENU_DONE_TEXT, no_keyboard())
+            )
             text = build_summary_for(metro, station_idx, mode, today, now=now)
-            # append mode note only when manually forced
+            calls.append(
+                _send(
+                    chat_id,
+                    text,
+                    summary_keyboard(station_idx, mode, today),
+                )
+            )
+            return calls
+
+        if parts[0] in ("st", "day"):
+            # Refresh / day-toggle → update the card in place (fast, no spam)
+            text = build_summary_for(metro, station_idx, mode, today, now=now)
             if mode != MODE_AUTO:
                 text += f"\n\n<i>نوع روز: {mode_label(mode, today)}</i>"
             calls.append(
@@ -192,11 +213,9 @@ def _handle_callback(
                     summary_keyboard(station_idx, mode, today),
                 )
             )
-        else:  # full
+        else:  # full — edit card into full timetable
             text = build_full_for(metro, station_idx, mode, today, now=now)
             if len(text) > 4000:
-                # cannot edit into multiple messages: send chunks, leave original
-                calls.pop()  # drop nothing — we already only have answer
                 for chunk in split_message(text, 4000):
                     calls.append(_send(chat_id, chunk))
                 calls.append(
