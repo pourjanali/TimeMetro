@@ -164,6 +164,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$DEPLOY_RC" -ne 0 ]; then
             echo "::error::pywrangler deploy failed with exit code $DEPLOY_RC"
+            # Keep the raw log downloadable even when Actions log fetch fails
+            cp /tmp/deploy.log "$GITHUB_WORKSPACE/deploy-failure.log"
             exit "$DEPLOY_RC"
           fi
           # Extract the workers.dev URL for later steps
@@ -172,6 +174,15 @@ jobs:
             echo "::warning::Could not detect Worker URL from deploy output"
           fi
           echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Upload deploy log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log
+          path: deploy-failure.log
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Health check
         if: env.WORKER_URL != ''
