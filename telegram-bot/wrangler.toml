@@ -1,0 +1,13 @@
+name = "timemetro-bot"
+main = "worker.py"
+compatibility_date = "2025-11-02"
+compatibility_flags = ["python_workers"]
+
+# Secrets (set with `pywrangler secret put <NAME>`):
+#   TELEGRAM_BOT_TOKEN   — required, from @BotFather
+#   WEBHOOK_SECRET       — optional but recommended; shared secret header
+#
+# Local dev: `uv run pywrangler dev` (needs `uv` + wrangler via pywrangler)
+
+[observability]
+enabled = true

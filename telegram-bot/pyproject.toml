@@ -1,0 +1,24 @@
+[project]
+name = "timemetro-bot"
+version = "1.0.0"
+description = "TimeMetro Tabriz Metro timetable bot — local polling + Cloudflare Worker webhook"
+readme = "README.md"
+requires-python = ">=3.11"
+# Runtime deps bundled into the Cloudflare Worker — keep this list minimal.
+# Local-only tools belong in [dependency-groups].dev below.
+dependencies = [
+    "jdatetime>=4.0",
+]
+
+[dependency-groups]
+# Installed by `uv sync` for local development and CI tests;
+# NOT bundled into the Worker.
+dev = [
+    "python-telegram-bot>=22.0",
+    "python-dotenv>=1.0",
+    "workers-py",
+    "workers-runtime-sdk",
+]
+
+[tool.uv]
+package = false

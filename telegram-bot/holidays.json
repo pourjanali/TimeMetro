@@ -1,0 +1,4 @@
+{
+  "_comment": "Dates are Gregorian ISO (YYYY-MM-DD). Add lunar/extra Iranian holidays here each year. Friday and fixed Solar-Hijri holidays are detected automatically and do not need to be listed.",
+  "dates": []
+}
