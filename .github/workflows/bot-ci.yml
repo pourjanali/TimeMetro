@@ -164,8 +164,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$DEPLOY_RC" -ne 0 ]; then
             echo "::error::pywrangler deploy failed with exit code $DEPLOY_RC"
-            # Keep the raw log downloadable even when Actions log fetch fails
-            cp /tmp/deploy.log "$GITHUB_WORKSPACE/deploy-failure.log"
+            # Emit the tail of the log as annotations (readable via API)
+            tail -30 /tmp/deploy.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
             exit "$DEPLOY_RC"
           fi
           # Extract the workers.dev URL for later steps
