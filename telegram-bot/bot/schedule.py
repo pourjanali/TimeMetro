@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import jdatetime
@@ -44,16 +45,18 @@ _FIXED_JALALI_HOLIDAYS: set[tuple[int, int]] = {
 }
 
 
-def _load_extra_holidays() -> set[date]:
+@lru_cache(maxsize=1)
+def _load_extra_holidays() -> frozenset[date]:
+    """Extra holidays from holidays.json — cached: read once per process."""
     try:
         raw = json.loads(_HOLIDAYS_FILE.read_text(encoding="utf-8"))
-        return {
+        return frozenset(
             date.fromisoformat(d)
             for d in raw.get("dates", [])
             if isinstance(d, str)
-        }
+        )
     except (OSError, ValueError, KeyError):
-        return set()
+        return frozenset()
 
 
 def is_holiday(day: date) -> bool:

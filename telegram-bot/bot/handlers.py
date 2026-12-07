@@ -7,6 +7,8 @@ only adapts them to PTB types. Production uses bot/webhook.py instead.
 
 from __future__ import annotations
 
+import asyncio
+
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
@@ -95,12 +97,11 @@ async def on_select(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     metro = _data(context)
     today = _today()
 
-    await q.answer()
-    # Remove the menu so the new card is the only thing left in view
-    try:
-        await q.message.delete()
-    except Exception:  # noqa: BLE001 — old messages may be undeletable
-        pass
+    await asyncio.gather(
+        q.answer(),
+        _delete_quiet(q.message),
+        return_exceptions=True,
+    )
     text = build_summary_for(metro, station_idx, mode, today)
     await context.bot.send_message(
         chat_id=q.message.chat.id,
@@ -108,6 +109,14 @@ async def on_select(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         reply_markup=_to_markup(_summary_rows(station_idx, mode, today)),
         parse_mode=ParseMode.HTML,
     )
+
+
+async def _delete_quiet(message) -> None:
+    """Delete menu message; ignore failures (old/undeletable messages)."""
+    try:
+        await message.delete()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def _on_card(update, context, render_full: bool) -> None:

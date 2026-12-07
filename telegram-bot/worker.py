@@ -13,6 +13,7 @@ callback_data. Timetable data is bundled via bot/timetables.py.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
@@ -138,11 +139,14 @@ class Default(WorkerEntrypoint):
 
 
 async def _execute_async(token: str, calls: list) -> list[dict]:
-    """Execute Bot API calls via the Workers-native fetch (from workers pkg)."""
+    """Execute Bot API calls concurrently via the Workers-native fetch.
+
+    All calls are independent (answer / delete / send), so running them
+    in parallel makes the wall-clock cost ≈ one RTT instead of N.
+    """
     from bot.webhook import API_BASE
 
-    results: list[dict] = []
-    for call in calls:
+    async def _one(call) -> dict[str, Any]:
         url = f"{API_BASE}/bot{token}/{call.method}"
         try:
             resp = await fetch(
@@ -157,8 +161,10 @@ async def _execute_async(token: str, calls: list) -> list[dict]:
             if status >= 400:
                 # Include Telegram's error description (never the token)
                 entry["detail"] = body_text[:300]
-            results.append(entry)
+            return entry
         except Exception as exc:  # noqa: BLE001
             logger.warning("API call %s failed: %s", call.method, exc)
-            results.append({"method": call.method, "error": str(exc)})
-    return results
+            return {"method": call.method, "error": str(exc)}
+
+    # gather preserves input order in results
+    return list(await asyncio.gather(*(_one(c) for c in calls)))
