@@ -115,8 +115,10 @@ def test_messages():
         assert s.count("<b>") == s.count("</b>")
         # day-type is plain — no auto/manual suffix for the user
         assert "خودکار" not in s and "دستی" not in s
-        # three upcoming trains with progressive labels
-        assert "بعدی" in s and "بعدی‌تر" in s and "بعدی‌تر‌تر" in s
+        # three upcoming trains per direction (no extra labels)
+        assert "بعدی" not in s and "بعدی‌تر" not in s
+        # 2 next-train 🟢 + 1 🟢 divider accent; ≥4 ⚪ runners-up
+        assert s.count("🟢") == 3 and s.count("⚪") >= 4
         f = M.build_full_for(METRO, 5, mode, "normal", now=now)
         assert "جدول کامل" in f and "➡️" in f
         assert len(f) < 4000
@@ -192,7 +194,6 @@ def test_webhook_station_flow():
     text = calls[2].payload["text"]
     assert "ائل گؤلی" in text
     assert "به سمت" in text
-    assert "بعدی‌تر‌تر" in text
     assert "خودکار" not in text and "دستی" not in text
     kb = calls[2].payload["reply_markup"]["inline_keyboard"]
     assert kb[0][0]["callback_data"] == "full:0:a"

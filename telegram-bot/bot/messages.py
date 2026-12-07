@@ -62,10 +62,6 @@ def short_dir(title: str) -> str:
     return title
 
 
-# Labels for the next / next-next / next-next-next trains
-_UPCOMING_LABELS = ("بعدی", "بعدی‌تر", "بعدی‌تر‌تر")
-
-
 def _dir_block(title: str, times: list[str], now: str, accent: str) -> str:
     """One direction section: divider bar + the three next trains."""
     short = short_dir(title)
@@ -80,19 +76,18 @@ def _dir_block(title: str, times: list[str], now: str, accent: str) -> str:
         lines.append("🔴 سرویس امروز به پایان رسیده است.")
         return "\n".join(lines)
 
-    ups = upcoming(times, now, count=len(_UPCOMING_LABELS))
+    ups = upcoming(times, now, count=3)
     if not ups:
         # safety net — service_status already covered ended/no-service
         lines.append(f"🕓 اولین قطار <b>{fa_time(times[0])}</b>")
         return "\n".join(lines)
 
-    for i, (t, mins, _is_next) in enumerate(ups):
-        label = _UPCOMING_LABELS[i] if i < len(_UPCOMING_LABELS) else f"{i + 1}"
+    for t, mins, is_next in ups:
         when = "همین حالا" if mins <= 0 else f"{fa_number(mins)} دقیقه دیگر"
-        if i == 0:
-            lines.append(f"🟢 <b>{label}</b> — {fa_time(t)} · {when}")
+        if is_next:
+            lines.append(f"🟢 <b>{fa_time(t)}</b> — {when}")
         else:
-            lines.append(f"⚪ <b>{label}</b> — {fa_time(t)} · {when}")
+            lines.append(f"⚪ {fa_time(t)} — {when}")
 
     return "\n".join(lines)
 
