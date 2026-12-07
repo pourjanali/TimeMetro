@@ -96,16 +96,39 @@ def _parse_csv(csv_text: str) -> DayTimetable:
 
 
 def load_metro_data(index_path: Path | None = None) -> MetroData:
-    """Load and parse both timetables from index.html."""
+    """
+    Load and parse both timetables.
+
+    Priority:
+      1. explicit index_path / TIMEMETRO_INDEX_PATH-style argument
+      2. repo-root index.html (local development — single source of truth)
+      3. bot/timetables.py (serverless Worker — index.html is not bundled)
+    """
+    html: str | None = None
     path = index_path or _DEFAULT_INDEX
-    html = path.read_text(encoding="utf-8")
+    if path.exists():
+        html = path.read_text(encoding="utf-8")
+        source = str(path)
+    else:
+        try:
+            from . import timetables  # auto-generated module
+        except ImportError as exc:
+            raise FileNotFoundError(
+                f"Neither {path} nor bot/timetables.py found. "
+                "Run: python tools/generate_timetables.py"
+            ) from exc
+        html = (
+            f"const csvDataNormal = `{timetables.CSV_NORMAL}`;\n"
+            f"const csvDataHoliday = `{timetables.CSV_HOLIDAY}`;"
+        )
+        source = "bot/timetables.py"
 
     parsed: dict[str, DayTimetable] = {}
     for key, pattern in _CSV_PATTERN.items():
         match = pattern.search(html)
         if not match:
             raise FileNotFoundError(
-                f"Could not find csvData{key.capitalize()} in {path}"
+                f"Could not find csvData{key.capitalize()} in {source}"
             )
         parsed[key] = _parse_csv(match.group(1))
 

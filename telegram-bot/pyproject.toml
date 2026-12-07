@@ -1,0 +1,20 @@
+[project]
+name = "timemetro-bot"
+version = "1.0.0"
+description = "TimeMetro Tabriz Metro timetable bot — local polling + Cloudflare Worker webhook"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-telegram-bot>=22.0",
+    "jdatetime>=4.0",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]
+
+[tool.uv]
+package = false

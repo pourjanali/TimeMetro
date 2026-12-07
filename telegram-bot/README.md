@@ -1,68 +1,112 @@
 # 🤖 TimeMetro Telegram Bot
 
 ربات تلگرام برنامه مترو تبریز — نمایش زمان حرکت قطارها بر اساس ایستگاه انتخابی.
+**@TimeMetro_ir_Bot**
+
+دو حالت اجرا دارد:
+
+| حالت | کاربرد | ورودی |
+|---|---|---|
+| 🖥 **Local (long polling)** | توسعه و تست سریع | `python -m bot` |
+| ☁️ **Serverless (webhook)** | تولید — Cloudflare Workers | `worker.py` |
 
 ## ✨ امکانات
 
-- 📱 فهرست ایستگاه‌ها با دکمه‌های اینلاین (۱۸ ایستگاه)
+- 📱 فهرست ۱۸ ایستگاه با دکمه اینلاین (۲ ستونه)
 - ⏰ نمایش **دو قطار بعدی** هر مسیر به همراه شمارش معکوس
-- 📅 جدول کامل تمام زمان‌ها (قطار بعدی با ➡️ و قطارهای گذشته خط‌خورده)
-- 📆 تشخیص **خودکار روز عادی / تعطیل** (جمعه، تعطیلات رسمی شمسی، و فهرست `holidays.json`)
-- ↔️ امکان عوض دستی نوع روز
-- 🔢 اعداد فارسی و تاریخ شمسی زنده
-- 📡 داده‌ها مستقیماً از `csvDataNormal` / `csvDataHoliday` داخل `index.html` خوانده می‌شود — **تک‌منبع حقیقت** با سایت
+- 📅 جدول کامل (قطار بعدی ➡️، گذشته خط‌خورده)
+- 📆 تشخیص **خودکار روز عادی/تعطیل** (جمعه + تعطیلات شمسی ثابت + `holidays.json`)
+- ↔️ عوض دستی نوع روز — **کاملاً stateless** (وضعیت در `callback_data`)
+- 🔢 اعداد فارسی و تاریخ شمسی
+- 📡 داده از `index.html` (تک‌منبع حقیقت) → در build به `bot/timetables.py` تبدیل می‌شود
 
-## 🚀 راه‌اندازی
-
-```bash
-# ۱) توکن ربات را از @BotFather بگیرید و در فایل .env بگذارید
-cp .env.example .env
-#   ویرایش .env → TELEGRAM_BOT_TOKEN=...
-
-# ۲) نصب وابستگی‌ها (یک بار)
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# ۳) اجرا
-.venv/bin/python -m bot
-```
-
-> فایل `.env` و `.venv/` در `.gitignore` هستند و هرگز کامیت نمی‌شوند.
-
-## 🧪 تست
+## 🧪 تست (بدون شبکه)
 
 ```bash
-.venv/bin/python tests/test_bot.py
+.venv/bin/python telegram-bot/tests/test_bot.py
 ```
 
-تست‌ها بدون شبکه اجرا می‌شوند: بارگذاری داده، تشخیص روز، محاسبه قطار بعدی، قالب‌بندی فارسی و ساخت پیام‌ها.
+## 🖥 حالت local (توسعه)
+
+```bash
+cp telegram-bot/.env.example telegram-bot/.env
+#   TELEGRAM_BOT_TOKEN=... از @BotFather
+
+.venv/bin/python -m bot     # از ریشه repo یا telegram-bot/
+```
+
+## ☁️ حالت serverless (Cloudflare Workers)
+
+پیش‌نیازها: حساب Cloudflare، [`uv`](https://docs.astral.sh/uv/)
+
+```bash
+cd telegram-bot
+
+# ۱) نصب (یک بار)
+uv sync
+
+# ۲) رمزها (هر دو Worker secret هستند — در git نیستند)
+uv run pywrangler secret put TELEGRAM_BOT_TOKEN    # توکن @BotFather
+uv run pywrangler secret put WEBHOOK_SECRET        # اختیاری ولی توصیه‌شده
+
+# ۳) deploy
+uv run pywrangler deploy
+#  → مثلاً: https://timemetro-bot.<account>.workers.dev
+
+# ۴) ثبت webhook در تلگرام
+export TELEGRAM_BOT_TOKEN=...
+export WEBHOOK_URL=https://timemetro-bot.<account>.workers.dev/webhook
+export WEBHOOK_SECRET=...same as step 2...
+.venv/bin/python telegram-bot/scripts/set_webhook.py
+```
+
+### بررسی سلامت
+
+```bash
+curl https://timemetro-bot.<account>.workers.dev/health
+# → {"ok": true, "stations": 18}
+```
+
+### اگر جدول زمانی عوض شد
+
+```bash
+# از ریشه repo (index.html منبع حقیقت است):
+.venv/bin/python tools/generate_timetables.py
+cd telegram-bot && uv run pywrangler deploy
+```
 
 ## 📁 ساختار
 
 ```
 telegram-bot/
 ├── bot/
-│   ├── __init__.py
-│   ├── __main__.py      # نقطه ورود — ثبت هندلرها و polling
-│   ├── data.py          # خواندن و پارس CSV از index.html
+│   ├── __main__.py      # حالت local — polling با PTB
+│   ├── data.py          # پارس CSV (index.html یا timetables.py)
 │   ├── schedule.py      # تشخیص روز + قطار بعدی + قالب فارسی
-│   └── handlers.py      # هندلرهای تلگرام و ساخت پیام/کیبورد
-├── tests/
-│   └── test_bot.py      # تست‌های بدون شبکه
-├── holidays.json        # تعطیلات متغیر (قمری) — سالانه به‌روز شود
-├── requirements.txt
-└── .env.example
+│   ├── messages.py      # سازنده پیام (مشترک local/serverless)
+│   ├── keyboards.py     # لایه‌بندی دکمه‌ها (callback_data stateless)
+│   ├── webhook.py       # هسته webhook — بدون وابستگی به PTB
+│   └── timetables.py    # AUTO-GENERATED از index.html
+├── worker.py            # ورودی Cloudflare Worker
+├── wrangler.toml        # پیکربندی Worker
+├── scripts/set_webhook.py
+├── tests/test_bot.py    # ۱۷ تست بدون شبکه
+├── holidays.json        # تعطیلات قمری — سالانه به‌روز شود
+├── pyproject.toml / requirements.txt / .env.example
 ```
 
-## 📅 به‌روزرسانی تعطیلات
+## 📅 تعطیلات
 
-تعطیلات ثابت شمسی (نوروز، ۲۲ بهمن، …) و جمعه **خودکار** تشخیص داده می‌شوند.
-تعطیلات قمری (عید فطر، …) هر سال باید در `holidays.json` ثبت شوند:
+- جمعه + تعطیلات ثابت شمسی: **خودکار**
+- تعطیلات قمری: در `holidays.json` ثبت کنید:
 
 ```json
 { "dates": ["2026-03-20", "2026-03-21"] }
 ```
 
-## 🔄 به‌روزرسانی جدول زمانی
+## 🔐 امنیت
 
-همانند سایت: متغیرهای `csvDataNormal` و `csvDataHoliday` را در `index.html` به‌روز کنید — ربات در اجرای بعدی خودکار تغییرات را می‌خواند.
+- توکن و `WEBHOOK_SECRET` فقط به‌صورت Worker secret (یا `.env` محلی) — `.gitignore`
+- در حالت webhook، اگر `WEBHOOK_SECRET` تنظیم شود، هر درخواست باید هدر
+  `X-Telegram-Bot-Api-Secret-Token` درست را بفرستد
+- callback_data کاملاً stateless — هیچ حالتی سمت سرور نگهداری نمی‌شود
