@@ -246,6 +246,24 @@ def test_webhook_serializable():
     print("✓ webhook: all payloads JSON-serializable")
 
 
+def test_tehran_timezone():
+    """Clock and calendar must use UTC+3:30 (Tehran), not the host TZ."""
+    from datetime import timedelta, timezone
+    from bot.schedule import TEHRAN_TZ, tehran_now, tehran_today, now_hhmmss
+
+    assert TEHRAN_TZ == timezone(timedelta(hours=3, minutes=30))
+    now = tehran_now()
+    assert now.utcoffset() == timedelta(hours=3, minutes=30)
+    # hh:mm:ss string comes from Tehran clock
+    assert now_hhmmss() == now.strftime("%H:%M:%S")
+    # today's date in Tehran (may differ from UTC date near midnight)
+    assert tehran_today() == now.date()
+    # jalali date uses Tehran day
+    label = S.jalali_today()
+    assert "۱۴۰۵" in label
+    print(f"✓ Tehran timezone: {now.isoformat()} → {now_hhmmss()}")
+
+
 if __name__ == "__main__":
     test_load()
     test_fallback_embedded()
@@ -264,4 +282,5 @@ if __name__ == "__main__":
     test_webhook_full_and_menu()
     test_webhook_bad_data()
     test_webhook_serializable()
+    test_tehran_timezone()
     print("\nALL TESTS PASSED ✅")

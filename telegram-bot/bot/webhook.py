@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any, Callable
 from urllib.parse import urlencode
 
@@ -28,7 +27,7 @@ from .messages import (
     split_message,
 )
 from .keyboards import full_keyboard, stations_keyboard, summary_keyboard
-from .schedule import day_type_for
+from .schedule import day_type_for, tehran_now, tehran_today
 
 logger = logging.getLogger(__name__)
 
@@ -99,8 +98,8 @@ def handle_update(
     Process one Telegram update. Returns the ordered list of API calls
     to perform (executed by the caller via HTTP).
     """
-    now = now or datetime.now().strftime("%H:%M:%S")
-    today = day_type_for(datetime.now().date())
+    now = now or tehran_now().strftime("%H:%M:%S")
+    today = day_type_for(tehran_today())
 
     if "callback_query" in update:
         return _handle_callback(update["callback_query"], metro, now, today)

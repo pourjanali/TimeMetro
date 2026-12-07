@@ -10,12 +10,26 @@ Day type:
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import jdatetime
 
 _HOLIDAYS_FILE = Path(__file__).resolve().parent.parent / "holidays.json"
+
+# Tehran is permanently UTC+3:30 (Iran abolished DST in 2023).
+# A fixed offset keeps Workers/CI/dev machines consistent without tzdata.
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+
+
+def tehran_now() -> datetime:
+    """Current date-time in Tehran (aware, UTC+3:30)."""
+    return datetime.now(TEHRAN_TZ)
+
+
+def tehran_today() -> date:
+    """Today's calendar date in Tehran."""
+    return tehran_now().date()
 
 # Fixed Solar-Hijri (Jalali) public holidays: (month, day)
 # Nowruz (1–4 Farvardin), 12 Farvardin, 13 Farvardin,
@@ -57,12 +71,12 @@ def day_type_for(day: date) -> str:
 
 
 def now_hhmmss() -> str:
-    return datetime.now().strftime("%H:%M:%S")
+    return tehran_now().strftime("%H:%M:%S")
 
 
 def minutes_remaining(train_time: str, now: datetime | None = None) -> int:
     """Minutes until train_time (HH:MM:SS) today. Same rule as the web app."""
-    now = now or datetime.now()
+    now = now or tehran_now()
     h, m, _ = (int(x) for x in train_time.split(":"))
     train_dt = now.replace(hour=h, minute=m, second=0, microsecond=0)
     return max(0, math_ceil((train_dt - now).total_seconds() / 60))
@@ -95,9 +109,9 @@ def upcoming(times: list[str], current: str | None = None, count: int = 2) -> li
     idx = next_train_index(times, current)
     if idx == -1:
         return []
-    # anchor the countdown to the same clock reading as `current`
+    # anchor the countdown to the same clock reading as `current` (Tehran)
     h, m, s = (int(x) for x in current.split(":"))
-    anchor = datetime.now().replace(hour=h, minute=m, second=s, microsecond=0)
+    anchor = tehran_now().replace(hour=h, minute=m, second=s, microsecond=0)
     result = []
     for offset in range(count):
         j = idx + offset
@@ -108,8 +122,8 @@ def upcoming(times: list[str], current: str | None = None, count: int = 2) -> li
 
 
 def jalali_today(today: date | None = None) -> str:
-    """Persian date string like «۶ آذر ۱۴۰۴ — چهارشنبه»."""
-    sh = jdatetime.date.fromgregorian(date=today or date.today())
+    """Persian date string like «۶ آذر ۱۴۰۴ — چهارشنبه» (Tehran calendar)."""
+    sh = jdatetime.date.fromgregorian(date=today or tehran_today())
     weekday = weekday_fa(today)  # always Persian, independent of locale
     return f"{_fa(sh.day)} {_fa_month(sh.month)} {_fa(sh.year)} — {weekday}"
 
@@ -162,13 +176,16 @@ def day_label(day_type: str) -> str:
 
 
 def weekday_fa(day: date | None = None) -> str:
-    day = day or date.today()
+    day = day or tehran_today()
     names = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"]
     return names[day.weekday()]
 
 
 # re-export helpers used elsewhere
 __all__ = [
+    "TEHRAN_TZ",
+    "tehran_now",
+    "tehran_today",
     "day_type_for",
     "is_holiday",
     "now_hhmmss",

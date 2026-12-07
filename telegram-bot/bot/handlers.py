@@ -7,8 +7,6 @@ only adapts them to PTB types. Production uses bot/webhook.py instead.
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
@@ -26,7 +24,7 @@ from .messages import (
     mode_label,
     next_mode,
 )
-from .schedule import day_type_for
+from .schedule import day_type_for, tehran_today
 
 
 def _data(context: ContextTypes.DEFAULT_TYPE) -> MetroData:
@@ -48,7 +46,7 @@ def _to_markup(rows: list[list[dict]]) -> InlineKeyboardMarkup:
 
 
 def _today() -> str:
-    return day_type_for(datetime.now().date())
+    return day_type_for(tehran_today())
 
 
 # ---------------------------------------------------------------------------

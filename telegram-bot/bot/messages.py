@@ -18,6 +18,7 @@ from .schedule import (
     next_train_index,
     now_hhmmss,
     service_status,
+    tehran_now,
     upcoming,
 )
 
@@ -51,9 +52,9 @@ def mode_label(mode: str, today: str) -> str:
 
 
 def anchor(hhmmss: str) -> datetime:
-    """Build a datetime today at HH:MM:SS so countdowns share one clock."""
+    """Build a Tehran datetime today at HH:MM:SS so countdowns share one clock."""
     h, m, s = (int(x) for x in hhmmss.split(":"))
-    return datetime.now().replace(hour=h, minute=m, second=s, microsecond=0)
+    return tehran_now().replace(hour=h, minute=m, second=s, microsecond=0)
 
 
 def _dir_summary(title: str, times: list[str], now: str, accent: str) -> str:
