@@ -144,8 +144,9 @@ jobs:
           printf '%s' "$TELEGRAM_BOT_TOKEN" | uv run pywrangler secret put TELEGRAM_BOT_TOKEN
           if [ -n "$BALE_BOT_TOKEN" ]; then
             printf '%s' "$BALE_BOT_TOKEN" | uv run pywrangler secret put BALE_BOT_TOKEN
+            echo "::notice::BALE_BOT_TOKEN present → pushed to Worker secret"
           else
-            echo "BALE_BOT_TOKEN not set — Bale webhook disabled (optional)"
+            echo "::notice::BALE_BOT_TOKEN NOT set in repo secrets — Bale disabled"
           fi
           if [ -n "$WEBHOOK_SECRET" ]; then
             printf '%s' "$WEBHOOK_SECRET" | uv run pywrangler secret put WEBHOOK_SECRET
@@ -250,12 +251,13 @@ jobs:
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
         run: |
           if [ -z "$BALE_BOT_TOKEN" ]; then
-            echo "BALE_BOT_TOKEN not set — skipping Bale webhook"
+            echo "::notice::Bale webhook SKIPPED (no BALE_BOT_TOKEN)"
             exit 0
           fi
           export BOT_PLATFORM=bale
           export WEBHOOK_URL="${WORKER_URL}/webhook/bale"
           uv run python scripts/set_webhook.py
+          echo "::notice::Bale webhook registered → ${WORKER_URL}/webhook/bale"
 
       - name: Summary
         if: always()
