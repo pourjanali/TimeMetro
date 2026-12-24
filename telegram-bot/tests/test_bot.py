@@ -184,6 +184,16 @@ def test_webhook_mentioned_command():
     print("✓ webhook /start@BotUserName mention stripped")
 
 
+def test_webhook_start_deep_link():
+    """?start=site from the website must still hit the welcome path."""
+    for text in ("/start site", "/start@TimeMetro_ir_Bot site", "/start"):
+        calls = handle_update({"message": {"chat": {"id": 1}, "text": text}}, METRO)
+        assert calls and calls[0].method == "sendMessage", text
+        assert "ایستگاه" in calls[0].payload["text"] or "سلام" in calls[0].payload["text"], text
+        assert len(calls[0].payload["reply_markup"]["inline_keyboard"]) == 10, text
+    print("✓ webhook /start with deep-link arg → welcome + keyboard")
+
+
 def test_webhook_station_flow():
     # menu selection (sel:) → delete menu + SEND a new station card
     calls = handle_update(_cb("sel:0:a"), METRO)
@@ -309,6 +319,7 @@ if __name__ == "__main__":
     test_keyboards()
     test_webhook_start()
     test_webhook_mentioned_command()
+    test_webhook_start_deep_link()
     test_webhook_station_flow()
     test_webhook_day_toggle()
     test_webhook_full_and_menu()
