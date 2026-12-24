@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" class="dark">
+<html lang="fa" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
@@ -44,7 +44,36 @@
 <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@100..900&display=swap" rel="stylesheet">
 
     <meta name="theme-color" content="#111827">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="light dark">
+
+    <!-- Theme: resolve first paint BEFORE any CSS/content renders (FOUC guard).
+         Reads localStorage "timemetro-theme"; falls back to OS preference; else light. -->
+    <script>
+        (function () {
+            var theme = 'light', mode = 'system';
+            try {
+                var s = localStorage.getItem('timemetro-theme');
+                if (s === 'light' || s === 'dark' || s === 'system') mode = s;
+            } catch (e) { /* storage unavailable → light */ }
+            if (mode === 'light' || mode === 'dark') {
+                theme = mode;
+            } else {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                } catch (e) { /* undeterminable → light */ }
+            }
+            var r = document.documentElement;
+            r.setAttribute('data-theme', theme);
+            r.setAttribute('data-theme-mode', mode);
+            r.style.colorScheme = theme;
+            var c = document.querySelector('meta[name="color-scheme"]');
+            if (c) c.setAttribute('content', theme);
+            var h = document.querySelector('meta[name="theme-color"]');
+            if (h) h.setAttribute('content', theme === 'dark' ? '#111827' : '#F5F7FA');
+        })();
+    </script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
     <style>
         html,
         body,
@@ -58,32 +87,12 @@
         }
 
         body {
-            background-color: #111827;
             scroll-behavior: smooth;
         }
 
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
-        
         .fade-in { animation: fadeIn 0.3s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-        :focus-visible {
-            outline: 3px solid #93c5fd;
-            outline-offset: 3px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-                scroll-behavior: auto !important;
-            }
-        }
+        /* Theme tokens, scrollbars, focus rings and reduced-motion live in /theme.css */
     </style>
     
     <script>
@@ -146,10 +155,10 @@
     </script>
 </head>
 
-<body class="bg-gray-900 text-gray-100 min-h-screen antialiased flex flex-col">
+<body class="bg-app text-primary min-h-screen antialiased flex flex-col">
     
     <!-- Header -->
-    <header class="sticky top-0 z-50 bg-gray-900/95 backdrop-blur-md shadow-xl border-b border-gray-700">
+    <header class="sticky top-0 z-50 bg-header backdrop-blur-md shadow-xl border-b border-card">
         <div class="container mx-auto max-w-6xl px-4 py-4">
             <div class="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
                 <a href="/" class="flex items-center space-x-4 space-x-reverse cursor-pointer hover:opacity-80 transition-opacity">
@@ -157,20 +166,23 @@
                         <img src="https://img.icons8.com/fluency/96/000000/subway.png" alt="لوگوی مترو تبریز" width="96" height="96" class="h-12 w-12 rounded-lg" fetchpriority="high">
                     </div>
                     <div class="text-center sm:text-right">
-                        <h1 class="text-2xl font-bold bg-gradient-to-l from-blue-400 to-green-400 bg-clip-text text-transparent">
+                        <h1 class="text-2xl font-bold brand-title">
                             برنامه مترو تبریز
                         </h1>
-                        <p class="text-sm text-gray-300 mt-1">جدول زمان‌بندی قطار شهری</p>
+                        <p class="text-sm text-secondary mt-1">جدول زمان‌بندی قطار شهری</p>
                     </div>
                 </a>
 
-                <div class="flex items-center space-x-3 space-x-reverse bg-gray-800/50 rounded-2xl px-4 py-3 border border-gray-700">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div class="flex flex-col items-end">
-                        <div id="live-clock" class="text-xl font-bold tabular-nums text-gray-100">--:--:--</div>
-                        <div id="persian-date" class="text-sm text-gray-300">...</div>
+                <div class="flex items-center gap-2">
+                    <div data-theme-switcher></div>
+                    <div class="flex items-center space-x-3 space-x-reverse bg-surface-50 rounded-2xl px-4 py-3 border border-card">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div class="flex flex-col items-end">
+                            <div id="live-clock" class="text-xl font-bold tabular-nums text-primary">--:--:--</div>
+                            <div id="persian-date" class="text-sm text-secondary">...</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -183,29 +195,29 @@
         <!-- ================= MAIN APP VIEW ================= -->
         <div id="view-home" class="view-section fade-in">
             
-            <div class="mb-8 text-center bg-gray-800/30 rounded-2xl p-4 border border-gray-700/50">
-                <h2 id="planner-title" class="text-xl md:text-2xl font-bold text-white mb-3">زمان حرکت مترو تبریز</h2>
-                <p class="text-gray-300 text-sm md:text-base leading-relaxed">
-                    ایستگاه مبدأ و نوع روز را انتخاب کنید تا زمان حرکت قطارهای <strong class="text-blue-400">مترو تبریز</strong> در هر دو مسیر و زمان قطار بعدی نمایش داده شود.
+            <div class="mb-8 text-center bg-surface-30 rounded-2xl p-4 border border-card">
+                <h2 id="planner-title" class="text-xl md:text-2xl font-bold text-primary mb-3">زمان حرکت مترو تبریز</h2>
+                <p class="text-secondary text-sm md:text-base leading-relaxed">
+                    ایستگاه مبدأ و نوع روز را انتخاب کنید تا زمان حرکت قطارهای <strong class="text-info">مترو تبریز</strong> در هر دو مسیر و زمان قطار بعدی نمایش داده شود.
                 </p>
             </div>
 
             <!-- Messenger bot CTAs: Telegram (راست) + Bale (چپ) -->
             <div class="mb-8 flex flex-col md:flex-row gap-4">
                 <a href="https://t.me/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer"
-                   class="md:flex-1 flex items-center justify-between gap-3 rounded-2xl border border-[#229ED9]/40 bg-gradient-to-l from-[#229ED9]/15 via-gray-800/60 to-blue-600/10 p-4 md:p-5 shadow-lg transition-all duration-200 hover:border-[#229ED9] hover:shadow-[#229ED9]/10 group">
+                   class="md:flex-1 flex items-center justify-between gap-3 rounded-2xl border border-[#229ED9]/40 cta-telegram p-4 md:p-5 shadow-lg transition-all duration-200 hover:border-[#229ED9] hover:shadow-[#229ED9]/10 group">
                     <div class="flex items-center gap-3 text-center sm:text-right">
-                        <span class="flex-shrink-0 rounded-xl bg-[#229ED9] p-2.5 shadow-lg transition-transform duration-200 group-hover:scale-105">
+                        <span class="flex-shrink-0 rounded-xl bg-[#1B7DAC] p-2.5 shadow-lg transition-transform duration-200 group-hover:scale-105">
                             <svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
                             </svg>
                         </span>
                         <div>
-                            <p class="text-sm font-bold text-white md:text-base">ربات تلگرامی TimeMetro</p>
-                            <p class="mt-1 text-xs text-gray-300 md:text-sm">سه قطار بعدی هر ایستگاه، مستقیم در تلگرام</p>
+                            <p class="text-sm font-bold text-primary md:text-base">ربات تلگرامی TimeMetro</p>
+                            <p class="mt-1 text-xs text-secondary md:text-sm">سه قطار بعدی هر ایستگاه، مستقیم در تلگرام</p>
                         </div>
                     </div>
-                    <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl bg-[#229ED9] px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 group-hover:bg-[#1e8ec7]">
+                    <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl bg-[#1B7DAC] px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 group-hover:bg-[#176D96]">
                         ورود به ربات
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -213,9 +225,9 @@
                     </span>
                 </a>
                 <a href="https://ble.ir/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer"
-                   class="md:flex-1 flex items-center justify-between gap-3 rounded-2xl border border-[#00B894]/40 bg-gradient-to-l from-[#00B894]/15 via-gray-800/60 to-emerald-600/10 p-4 md:p-5 shadow-lg transition-all duration-200 hover:border-[#00B894] hover:shadow-[#00B894]/10 group">
+                   class="md:flex-1 flex items-center justify-between gap-3 rounded-2xl border border-[#00B894]/40 cta-bale p-4 md:p-5 shadow-lg transition-all duration-200 hover:border-[#00B894] hover:shadow-[#00B894]/10 group">
                     <div class="flex items-center gap-3 text-center sm:text-right">
-                        <span class="flex-shrink-0 rounded-xl bg-[#00B894] p-2.5 shadow-lg transition-transform duration-200 group-hover:scale-105">
+                        <span class="flex-shrink-0 rounded-xl bg-[#00856B] p-2.5 shadow-lg transition-transform duration-200 group-hover:scale-105">
                             <svg class="h-6 w-6" viewBox="0 0 24 24" aria-hidden="true">
                                 <g fill="#fff">
                                     <circle cx="13" cy="13" r="7" />
@@ -225,11 +237,11 @@
                             </svg>
                         </span>
                         <div>
-                            <p class="text-sm font-bold text-white md:text-base">ربات بله TimeMetro</p>
-                            <p class="mt-1 text-xs text-gray-300 md:text-sm">سه قطار بعدی هر ایستگاه، مستقیم در بله</p>
+                            <p class="text-sm font-bold text-primary md:text-base">ربات بله TimeMetro</p>
+                            <p class="mt-1 text-xs text-secondary md:text-sm">سه قطار بعدی هر ایستگاه، مستقیم در بله</p>
                         </div>
                     </div>
-                    <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl bg-[#00B894] px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 group-hover:bg-[#00a384]">
+                    <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl bg-[#00856B] px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 group-hover:bg-[#00755E]">
                         ورود به ربات
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -238,19 +250,19 @@
                 </a>
             </div>
 
-            <div class="bg-gray-800/50 rounded-2xl p-6 mb-8 border border-gray-700 shadow-lg">
+            <div class="bg-surface-50 rounded-2xl p-6 mb-8 border border-card shadow-lg">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label for="station-select" class="block text-sm font-medium text-gray-300 mb-3">
+                        <label for="station-select" class="block text-sm font-medium text-secondary mb-3">
                             <span class="flex items-center space-x-2 space-x-reverse">
-                                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                                 <span>ایستگاه مترو:</span>
                             </span>
                         </label>
-                        <select id="station-select" aria-describedby="planner-help" class="block w-full rounded-xl border-gray-600 bg-gray-700 p-4 text-gray-100 shadow-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-200">
+                        <select id="station-select" aria-describedby="planner-help" class="block w-full rounded-xl border-control bg-surface-2 p-4 text-primary shadow-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-200">
                             <option value="">-- انتخاب ایستگاه --</option>
                             <option value="ائل گؤلی">ائل گؤلی</option>
                             <option value="سهند">سهند</option>
@@ -273,72 +285,72 @@
                         </select>
                     </div>
                     <div>
-                        <label for="day-type-select" class="block text-sm font-medium text-gray-300 mb-3">
+                        <label for="day-type-select" class="block text-sm font-medium text-secondary mb-3">
                             <span class="flex items-center space-x-2 space-x-reverse">
-                                <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
                                 <span>نوع روز:</span>
                             </span>
                         </label>
-                        <select id="day-type-select" aria-describedby="planner-help" class="block w-full rounded-xl border-gray-600 bg-gray-700 p-4 text-gray-100 shadow-lg focus:border-green-500 focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 transition-all duration-200">
+                        <select id="day-type-select" aria-describedby="planner-help" class="block w-full rounded-xl border-control bg-surface-2 p-4 text-primary shadow-lg focus:border-green-500 focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 transition-all duration-200">
                             <option value="normal">روز عادی (شنبه تا چهارشنبه)</option>
                             <option value="holiday">روز تعطیل (پنجشنبه ، جمعه و تعطیلات رسمی)</option>
                         </select>
                     </div>
                 </div>
-                <p id="planner-help" class="mt-4 text-sm leading-relaxed text-gray-400">پس از انتخاب، زمان قطار بعدی و جدول کامل هر دو مسیر به‌روزرسانی می‌شود.</p>
+                <p id="planner-help" class="mt-4 text-sm leading-relaxed text-muted">پس از انتخاب، زمان قطار بعدی و جدول کامل هر دو مسیر به‌روزرسانی می‌شود.</p>
             </div>
 
             <!-- Loading Spinner -->
             <div id="loading" class="text-center py-16 hidden">
                 <div class="inline-block h-16 w-16 animate-spin rounded-full border-4 border-solid border-blue-500 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"></div>
-                <p class="mt-6 text-gray-400 text-lg">در حال بارگذاری اطلاعات مترو...</p>
+                <p class="mt-6 text-muted text-lg">در حال بارگذاری اطلاعات مترو...</p>
             </div>
 
             <!-- Next Trains Summary Section -->
             <div id="summary-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8 hidden" aria-live="polite" aria-atomic="false">
                 <!-- Direction 1 Summary -->
-                <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl shadow-xl border border-gray-700 overflow-hidden transform hover:scale-[1.02] transition-all duration-300">
+                <div class="summary-card rounded-2xl shadow-xl border border-card overflow-hidden transform hover:scale-[1.02] transition-all duration-300">
                     <div class="px-6 py-5 bg-gradient-to-r from-blue-600 to-blue-700">
                         <h3 id="summary-dir-1-title" class="text-xl font-bold text-white text-center">...</h3>
                     </div>
                     <div class="p-6 space-y-4">
-                        <div class="flex items-center justify-between pb-4 border-b border-gray-600">
-                            <span class="text-blue-300 font-semibold text-lg">قطار بعدی:</span>
+                        <div class="flex items-center justify-between pb-4 border-b border-strong">
+                            <span class="text-dir1 font-semibold text-lg">قطار بعدی:</span>
                             <div class="text-left">
-                                <div id="summary-dir-1-next-time" class="text-4xl font-black text-blue-300 tabular-nums leading-tight">--:--</div>
-                                <div id="summary-dir-1-countdown" class="text-sm text-blue-200 mt-2 font-medium">--</div>
+                                <div id="summary-dir-1-next-time" class="text-4xl font-black text-dir1 tabular-nums leading-tight">--:--</div>
+                                <div id="summary-dir-1-countdown" class="text-sm text-dir1-soft mt-2 font-medium">--</div>
                             </div>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-gray-300">قطار بعد:</span>
+                            <span class="text-secondary">قطار بعد:</span>
                             <div class="text-left">
-                                <span id="summary-dir-1-second-time" class="text-2xl font-bold bg-gray-700 text-gray-200 rounded-xl px-5 py-2 tabular-nums block border border-gray-600">--:--</span>
-                                <div id="summary-dir-1-second-countdown" class="text-xs text-gray-400 mt-2 text-left">--</div>
+                                <span id="summary-dir-1-second-time" class="text-2xl font-bold bg-surface-2 text-primary rounded-xl px-5 py-2 tabular-nums block border border-strong">--:--</span>
+                                <div id="summary-dir-1-second-countdown" class="text-xs text-muted mt-2 text-left">--</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Direction 2 Summary -->
-                <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl shadow-xl border border-gray-700 overflow-hidden transform hover:scale-[1.02] transition-all duration-300">
+                <div class="summary-card rounded-2xl shadow-xl border border-card overflow-hidden transform hover:scale-[1.02] transition-all duration-300">
                     <div class="px-6 py-5 bg-gradient-to-r from-green-600 to-green-700">
                         <h3 id="summary-dir-2-title" class="text-xl font-bold text-white text-center">...</h3>
                     </div>
                     <div class="p-6 space-y-4">
-                        <div class="flex items-center justify-between pb-4 border-b border-gray-600">
-                            <span class="text-green-300 font-semibold text-lg">قطار بعدی:</span>
+                        <div class="flex items-center justify-between pb-4 border-b border-strong">
+                            <span class="text-dir2 font-semibold text-lg">قطار بعدی:</span>
                             <div class="text-left">
-                                <div id="summary-dir-2-next-time" class="text-4xl font-black text-green-300 tabular-nums leading-tight">--:--</div>
-                                <div id="summary-dir-2-countdown" class="text-sm text-green-200 mt-2 font-medium">--</div>
+                                <div id="summary-dir-2-next-time" class="text-4xl font-black text-dir2 tabular-nums leading-tight">--:--</div>
+                                <div id="summary-dir-2-countdown" class="text-sm text-dir2-soft mt-2 font-medium">--</div>
                             </div>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-gray-300">قطار بعد:</span>
+                            <span class="text-secondary">قطار بعد:</span>
                             <div class="text-left">
-                                <span id="summary-dir-2-second-time" class="text-2xl font-bold bg-gray-700 text-gray-200 rounded-xl px-5 py-2 tabular-nums block border border-gray-600">--:--</span>
-                                <div id="summary-dir-2-second-countdown" class="text-xs text-gray-400 mt-2 text-left">--</div>
+                                <span id="summary-dir-2-second-time" class="text-2xl font-bold bg-surface-2 text-primary rounded-xl px-5 py-2 tabular-nums block border border-strong">--:--</span>
+                                <div id="summary-dir-2-second-countdown" class="text-xs text-muted mt-2 text-left">--</div>
                             </div>
                         </div>
                     </div>
@@ -347,15 +359,15 @@
 
             <!-- Schedule Container -->
             <div id="schedule-container" class="space-y-8" aria-live="polite" aria-atomic="false">
-                <p id="initial-message" class="text-center text-gray-400 text-xl mt-12 bg-gray-800/50 rounded-2xl p-8 border border-gray-700">
+                <p id="initial-message" class="text-center text-muted text-xl mt-12 bg-surface-50 rounded-2xl p-8 border border-card">
                     🚇 برای مشاهده زمان‌بندی مترو، لطفاً ایستگاه مورد نظر خود را انتخاب کنید
                 </p>
             </div>
 
-            <section class="mt-10 bg-gray-800/30 rounded-2xl p-6 border border-gray-700/50" aria-labelledby="stations-heading">
-                <h2 id="stations-heading" class="text-xl font-bold text-white mb-3">ایستگاه‌های موجود در جدول زمان‌بندی</h2>
-                <p class="text-gray-300 leading-relaxed mb-5">زمان‌بندی این برنامه برای ایستگاه‌های زیر در دسترس است. برای دیدن ساعت‌های حرکت، ایستگاه را از فهرست بالا انتخاب کنید.</p>
-                <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-gray-200" aria-label="فهرست ایستگاه‌های مترو تبریز">
+            <section class="mt-10 bg-surface-30 rounded-2xl p-6 border border-card" aria-labelledby="stations-heading">
+                <h2 id="stations-heading" class="text-xl font-bold text-primary mb-3">ایستگاه‌های موجود در جدول زمان‌بندی</h2>
+                <p class="text-secondary leading-relaxed mb-5">زمان‌بندی این برنامه برای ایستگاه‌های زیر در دسترس است. برای دیدن ساعت‌های حرکت، ایستگاه را از فهرست بالا انتخاب کنید.</p>
+                <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-primary" aria-label="فهرست ایستگاه‌های مترو تبریز">
                     <li>ائل گؤلی</li>
                     <li>سهند</li>
                     <li>امام رضا(ع)</li>
@@ -378,41 +390,41 @@
             </section>
 
             <noscript>
-                <p class="mt-6 rounded-xl border border-yellow-700 bg-yellow-900/30 p-4 text-center text-yellow-100">برای انتخاب ایستگاه و نمایش جدول تعاملی، JavaScript را در مرورگر فعال کنید. فهرست ایستگاه‌های موجود در همین صفحه قابل مشاهده است.</p>
+                <p class="mt-6 rounded-xl border callout-warning p-4 text-center">برای انتخاب ایستگاه و نمایش جدول تعاملی، JavaScript را در مرورگر فعال کنید. فهرست ایستگاه‌های موجود در همین صفحه قابل مشاهده است.</p>
             </noscript>
         </div>
 
         <!-- ================= PRIVACY VIEW ================= -->
         <div id="view-privacy" class="view-section hidden fade-in max-w-4xl mx-auto">
-            <div class="bg-gray-800/50 rounded-2xl p-8 border border-gray-700 shadow-lg">
+            <div class="bg-surface-50 rounded-2xl p-8 border border-card shadow-lg">
                 <!-- Privacy Badge -->
-                <div class="bg-gradient-to-r from-green-600 to-green-700 rounded-2xl p-6 mb-8 text-center">
+                <div class="bg-gradient-to-r from-green-700 to-green-800 rounded-2xl p-6 mb-8 text-center">
                     <h2 class="text-2xl font-bold text-white mb-2">✅ داده شخصی یا تحلیل رفتاری جمع‌آوری نمی‌شود</h2>
                     <p class="text-green-100">این برنامه به حریم خصوصی شما احترام می‌گذارد</p>
                 </div>
 
                 <!-- Information Collection -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                         <span>اطلاعات جمع‌آوری شده</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600">
-                        <p class="text-gray-300 text-center mb-4"><strong>این برنامه هیچ اطلاعاتی از کاربران جمع‌آوری نمی‌کند</strong></p>
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong">
+                        <p class="text-secondary text-center mb-4"><strong>این برنامه هیچ اطلاعاتی از کاربران جمع‌آوری نمی‌کند</strong></p>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ هیچ اطلاعات شخصی</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ هیچ اطلاعات شخصی</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ هیچ اطلاعات موقعیت مکانی</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ هیچ اطلاعات موقعیت مکانی</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ هیچ اطلاعات استفاده از برنامه</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ هیچ اطلاعات استفاده از برنامه</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ هیچ اطلاعات دستگاه</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ هیچ اطلاعات دستگاه</p>
                             </div>
                         </div>
                     </div>
@@ -420,21 +432,21 @@
 
                 <!-- Data Storage -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
                         </svg>
                         <span>ذخیره‌سازی اطلاعات</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600 text-center">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong text-center">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-green-400 font-semibold">💾 پردازش در مرورگر</p>
-                                <p class="text-gray-300 text-sm mt-2">داده‌های زمان‌بندی در خود برنامه قرار دارند و جدول در مرورگر شما پردازش می‌شود</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-success font-semibold">💾 پردازش در مرورگر</p>
+                                <p class="text-secondary text-sm mt-2">داده‌های زمان‌بندی در خود برنامه قرار دارند و جدول در مرورگر شما پردازش می‌شود</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-green-400 font-semibold">📱 استفاده سریع</p>
-                                <p class="text-gray-300 text-sm mt-2">برای دسترسی سریع‌تر، صفحه را نشانک‌گذاری کنید</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-success font-semibold">📱 استفاده سریع</p>
+                                <p class="text-secondary text-sm mt-2">برای دسترسی سریع‌تر، صفحه را نشانک‌گذاری کنید</p>
                             </div>
                         </div>
                     </div>
@@ -442,26 +454,26 @@
 
                 <!-- Site Permissions -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
                         <span>دسترسی‌های سایت</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600">
-                        <p class="text-gray-300 text-center mb-4">این سایت به هیچ دسترسی خاصی نیاز ندارد</p>
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong">
+                        <p class="text-secondary text-center mb-4">این سایت به هیچ دسترسی خاصی نیاز ندارد</p>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ دسترسی به موقعیت مکانی</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ دسترسی به موقعیت مکانی</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ دسترسی به مخاطبین</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ دسترسی به مخاطبین</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ دسترسی به فایل‌ها</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ دسترسی به فایل‌ها</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400">❌ دسترسی به دوربین</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger">❌ دسترسی به دوربین</p>
                             </div>
                         </div>
                     </div>
@@ -469,48 +481,48 @@
 
                 <!-- Analytics Services -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                         </svg>
                         <span>سرویس‌های تحلیلی</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600 text-center">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong text-center">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400 font-semibold">📊 هیچ سرویس تحلیلی</p>
-                                <p class="text-gray-300 text-sm mt-2">از هیچ سرویس تحلیلی (Analytics) استفاده نمی‌شود</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger font-semibold">📊 هیچ سرویس تحلیلی</p>
+                                <p class="text-secondary text-sm mt-2">از هیچ سرویس تحلیلی (Analytics) استفاده نمی‌شود</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400 font-semibold">🚫 هیچ تبلیغاتی</p>
-                                <p class="text-gray-300 text-sm mt-2">از هیچ سرویس تبلیغاتی استفاده نمی‌شود</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger font-semibold">🚫 هیچ تبلیغاتی</p>
+                                <p class="text-secondary text-sm mt-2">از هیچ سرویس تبلیغاتی استفاده نمی‌شود</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-green-400 font-semibold">🌐 اتصال به CDN</p>
-                                <p class="text-gray-300 text-sm mt-2">تنها اتصال به CDN برای فونت و استایل‌ها</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-success font-semibold">🌐 اتصال به CDN</p>
+                                <p class="text-secondary text-sm mt-2">تنها اتصال به CDN برای فونت و استایل‌ها</p>
                             </div>
                         </div>
-                        <p class="text-gray-400 text-sm leading-relaxed mt-5">برای بارگذاری فونت و استایل، درخواست‌هایی به سرویس‌های CDN شخص ثالث ارسال می‌شود؛ این سرویس‌ها سیاست حریم خصوصی مستقل خود را دارند.</p>
+                        <p class="text-muted text-sm leading-relaxed mt-5">برای بارگذاری فونت و استایل، درخواست‌هایی به سرویس‌های CDN شخص ثالث ارسال می‌شود؛ این سرویس‌ها سیاست حریم خصوصی مستقل خود را دارند.</p>
                     </div>
                 </div>
 
                 <!-- Contact Section -->
                 <div class="text-center">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                         </svg>
                         <span>تماس با ما</span>
                     </h3>
-                    <p class="text-gray-300 mb-6">اگر سوالی درباره حریم خصوصی دارید، از طریق ریپازیتوری GitHub با ما در ارتباط باشید:</p>
+                    <p class="text-secondary mb-6">اگر سوالی درباره حریم خصوصی دارید، از طریق ریپازیتوری GitHub با ما در ارتباط باشید:</p>
 
-                    <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-3 space-x-reverse bg-gray-800 hover:bg-gray-700 rounded-2xl px-6 py-4 transition-all duration-200 border border-gray-700 hover:border-blue-500">
-                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-3 space-x-reverse bg-surface hover:bg-surface-3 rounded-2xl px-6 py-4 transition-all duration-200 border border-card hover:border-blue-500">
+                        <svg class="w-8 h-8 text-primary" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
                         </svg>
                         <div class="text-right">
-                            <p class="text-white font-bold">GitHub Repository</p>
-                            <p class="text-gray-400 text-sm">github.com/pourjanali/TimeMetro</p>
+                            <p class="text-primary font-bold">GitHub Repository</p>
+                            <p class="text-muted text-sm">github.com/pourjanali/TimeMetro</p>
                         </div>
                     </a>
                 </div>
@@ -530,17 +542,17 @@
         <!-- ================= TERMS VIEW ================= -->
         <div id="view-terms" class="view-section hidden fade-in max-w-4xl mx-auto">
             <h2 class="sr-only">شرایط استفاده از برنامه مترو تبریز</h2>
-            <div class="bg-gray-800/50 rounded-2xl p-8 border border-gray-700 shadow-lg">
+            <div class="bg-surface-50 rounded-2xl p-8 border border-card shadow-lg">
                 <!-- Acceptance Section -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>پذیرش شرایط</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600 text-center">
-                        <p class="text-gray-300">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong text-center">
+                        <p class="text-secondary">
                             با استفاده از برنامه مترو تبریز، شما این شرایط استفاده را می‌پذیرید. لطفاً قبل از استفاده، این شرایط را به دقت مطالعه کنید.
                         </p>
                     </div>
@@ -548,14 +560,14 @@
 
                 <!-- App Purpose -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
                         <span>هدف برنامه</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600 text-center">
-                        <p class="text-gray-300">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong text-center">
+                        <p class="text-secondary">
                             این برنامه یک سرویس غیرانتفاعی است که اطلاعات زمان‌بندی مترو تبریز را به صورت آفلاین در اختیار کاربران قرار می‌دهد.
                         </p>
                     </div>
@@ -563,25 +575,25 @@
 
                 <!-- Information Accuracy -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         <span>دقت اطلاعات</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong">
                         <div class="grid grid-cols-1 gap-4 text-center">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-green-400 font-semibold">📅 اطلاعات بر اساس داده‌های موجود</p>
-                                <p class="text-gray-300 text-sm mt-2">اطلاعات زمان‌بندی بر اساس داده‌های موجود در برنامه ارائه می‌شود</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-success font-semibold">📅 اطلاعات بر اساس داده‌های موجود</p>
+                                <p class="text-secondary text-sm mt-2">اطلاعات زمان‌بندی بر اساس داده‌های موجود در برنامه ارائه می‌شود</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-yellow-400 font-semibold">⚠️ امکان اختلاف زمانی</p>
-                                <p class="text-gray-300 text-sm mt-2">ممکن است به دلیل شرایط فنی یا تغییرات برنامه‌ریزی، اختلافاتی وجود داشته باشد</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-warning font-semibold">⚠️ امکان اختلاف زمانی</p>
+                                <p class="text-secondary text-sm mt-2">ممکن است به دلیل شرایط فنی یا تغییرات برنامه‌ریزی، اختلافاتی وجود داشته باشد</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-blue-400 font-semibold">🔔 مراجعه به اعلان‌های ایستگاه</p>
-                                <p class="text-gray-300 text-sm mt-2">توصیه می‌شود برای اطلاعات دقیق‌تر به اعلان‌های ایستگاه مراجعه کنید</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-info font-semibold">🔔 مراجعه به اعلان‌های ایستگاه</p>
+                                <p class="text-secondary text-sm mt-2">توصیه می‌شود برای اطلاعات دقیق‌تر به اعلان‌های ایستگاه مراجعه کنید</p>
                             </div>
                         </div>
                     </div>
@@ -589,25 +601,25 @@
 
                 <!-- Privacy -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
                         <span>حریم خصوصی</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400 font-semibold">🚫 تحلیل رفتاری انجام نمی‌شود</p>
-                                <p class="text-gray-300 text-sm mt-2">این سایت برای تحلیل استفاده، اطلاعات شخصی کاربران را جمع‌آوری نمی‌کند</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger font-semibold">🚫 تحلیل رفتاری انجام نمی‌شود</p>
+                                <p class="text-secondary text-sm mt-2">این سایت برای تحلیل استفاده، اطلاعات شخصی کاربران را جمع‌آوری نمی‌کند</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-red-400 font-semibold">🔒 هیچ اطلاعات شخصی</p>
-                                <p class="text-gray-300 text-sm mt-2">این برنامه اطلاعات شخصی را در سرویس خود ذخیره یا ارسال نمی‌کند</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-danger font-semibold">🔒 هیچ اطلاعات شخصی</p>
+                                <p class="text-secondary text-sm mt-2">این برنامه اطلاعات شخصی را در سرویس خود ذخیره یا ارسال نمی‌کند</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-green-400 font-semibold">💻 پردازش محلی</p>
-                                <p class="text-gray-300 text-sm mt-2">تمام پردازش‌ها در دستگاه کاربر انجام می‌شود</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-success font-semibold">💻 پردازش محلی</p>
+                                <p class="text-secondary text-sm mt-2">تمام پردازش‌ها در دستگاه کاربر انجام می‌شود</p>
                             </div>
                         </div>
                     </div>
@@ -615,25 +627,25 @@
 
                 <!-- Responsibilities -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         <span>مسئولیت‌ها</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-yellow-400 font-semibold">⏰ عدم مسئولیت در تاخیرها</p>
-                                <p class="text-gray-300 text-sm mt-2">توسعه‌دهنده مسئولیتی در قبال تاخیرها یا تغییرات برنامه‌ریزی ندارد</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-warning font-semibold">⏰ عدم مسئولیت در تاخیرها</p>
+                                <p class="text-secondary text-sm mt-2">توسعه‌دهنده مسئولیتی در قبال تاخیرها یا تغییرات برنامه‌ریزی ندارد</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4">
-                                <p class="text-yellow-400 font-semibold">👤 استفاده مسئولانه</p>
-                                <p class="text-gray-300 text-sm mt-2">کاربر موظف است از اطلاعات برنامه به صورت مسئولانه استفاده کند</p>
+                            <div class="bg-surface rounded-lg p-4">
+                                <p class="text-warning font-semibold">👤 استفاده مسئولانه</p>
+                                <p class="text-secondary text-sm mt-2">کاربر موظف است از اطلاعات برنامه به صورت مسئولانه استفاده کند</p>
                             </div>
-                            <div class="bg-gray-800 rounded-lg p-4 md:col-span-2">
-                                <p class="text-red-400 font-semibold">🚫 جایگزین اعلان‌های رسمی نیست</p>
-                                <p class="text-gray-300 text-sm mt-2">برنامه جایگزین اعلان‌های رسمی مترو نیست</p>
+                            <div class="bg-surface rounded-lg p-4 md:col-span-2">
+                                <p class="text-danger font-semibold">🚫 جایگزین اعلان‌های رسمی نیست</p>
+                                <p class="text-secondary text-sm mt-2">برنامه جایگزین اعلان‌های رسمی مترو نیست</p>
                             </div>
                         </div>
                     </div>
@@ -641,14 +653,14 @@
 
                 <!-- Terms Changes -->
                 <div class="mb-8">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                         <span>تغییرات شرایط</span>
                     </h3>
-                    <div class="bg-gray-700/50 rounded-xl p-6 border border-gray-600 text-center">
-                        <p class="text-gray-300">
+                    <div class="bg-surface-2-50 rounded-xl p-6 border border-strong text-center">
+                        <p class="text-secondary">
                             این شرایط استفاده ممکن است در آینده به روزرسانی شود. ادامه استفاده از برنامه به معنی پذیرش شرایط جدید است.
                         </p>
                     </div>
@@ -656,21 +668,21 @@
 
                 <!-- GitHub Section -->
                 <div class="text-center">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center justify-center space-x-2 space-x-reverse">
-                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h3 class="text-xl font-bold text-primary mb-4 flex items-center justify-center space-x-2 space-x-reverse">
+                        <svg class="w-6 h-6 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                         </svg>
                         <span>پروژه متن‌باز</span>
                     </h3>
-                    <p class="text-gray-300 mb-6">این پروژه متن‌باز است و می‌توانید در توسعه آن مشارکت کنید:</p>
+                    <p class="text-secondary mb-6">این پروژه متن‌باز است و می‌توانید در توسعه آن مشارکت کنید:</p>
 
-                    <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-3 space-x-reverse bg-gray-800 hover:bg-gray-700 rounded-2xl px-6 py-4 transition-all duration-200 border border-gray-700 hover:border-blue-500">
-                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-3 space-x-reverse bg-surface hover:bg-surface-3 rounded-2xl px-6 py-4 transition-all duration-200 border border-card hover:border-blue-500">
+                        <svg class="w-8 h-8 text-primary" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
                         </svg>
                         <div class="text-right">
-                            <p class="text-white font-bold">GitHub Repository</p>
-                            <p class="text-gray-400 text-sm">github.com/pourjanali/TimeMetro</p>
+                            <p class="text-primary font-bold">GitHub Repository</p>
+                            <p class="text-muted text-sm">github.com/pourjanali/TimeMetro</p>
                         </div>
                     </a>
                 </div>
@@ -690,36 +702,36 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-gradient-to-b from-gray-900 to-gray-950 border-t border-gray-800 mt-auto">
+    <footer class="footer-surface border-t border-card mt-auto">
         <div class="container mx-auto max-w-6xl px-4 py-12">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
                 <div class="text-center md:text-right">
                     <div class="flex items-center justify-center md:justify-start space-x-3 space-x-reverse mb-4">
                         <div class="bg-blue-600 p-2 rounded-lg"><img src="https://img.icons8.com/fluency/48/000000/subway.png" alt="مترو تبریز" width="48" height="48" class="h-8 w-8" loading="lazy" decoding="async"></div>
                         <div>
-                            <h3 class="text-xl font-bold text-white">قطار شهری تبریز</h3>
-                            <p class="text-gray-400 text-sm">سرویس زمان‌بندی هوشمند</p>
+                            <h3 class="text-xl font-bold text-primary">قطار شهری تبریز</h3>
+                            <p class="text-muted text-sm">سرویس زمان‌بندی هوشمند</p>
                         </div>
                     </div>
-                    <p class="text-gray-300 text-sm leading-relaxed text-center md:text-right">برنامه غیررسمی نمایش زمان‌بندی و ساعت کاری مترو تبریز. همراه شما در سفرهای درون‌شهری.</p>
+                    <p class="text-secondary text-sm leading-relaxed text-center md:text-right">برنامه غیررسمی نمایش زمان‌بندی و ساعت کاری مترو تبریز. همراه شما در سفرهای درون‌شهری.</p>
                 </div>
 
                 <div class="text-center">
-                    <h4 class="text-lg font-semibold text-white mb-4">لینک‌های سریع</h4>
+                    <h4 class="text-lg font-semibold text-primary mb-4">لینک‌های سریع</h4>
                     <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
-                        <a href="/privacy" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-gray-400 hover:text-blue-400 transition-colors duration-200 bg-gray-800/50 rounded-lg px-3 py-2 text-sm">
+                        <a href="/privacy" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-muted hover:text-info transition-colors duration-200 bg-surface-50 rounded-lg px-3 py-2 text-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                             <span>حریم خصوصی</span>
                         </a>
-                        <a href="/terms" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-gray-400 hover:text-green-400 transition-colors duration-200 bg-gray-800/50 rounded-lg px-3 py-2 text-sm">
+                        <a href="/terms" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-muted hover:text-success transition-colors duration-200 bg-surface-50 rounded-lg px-3 py-2 text-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             <span>شرایط استفاده</span>
                         </a>
-                        <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-gray-400 hover:text-purple-400 transition-colors duration-200 bg-gray-800/50 rounded-lg px-3 py-2 text-sm">
+                        <a href="https://github.com/pourjanali/TimeMetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-muted hover:text-purple transition-colors duration-200 bg-surface-50 rounded-lg px-3 py-2 text-sm">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" /></svg>
                             <span>گیت‌هاب</span>
                         </a>
-                        <a href="https://pourjanali.ir" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-gray-400 hover:text-green-400 transition-colors duration-200 bg-gray-800/50 rounded-lg px-3 py-2 text-sm">
+                        <a href="https://pourjanali.ir" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center space-x-2 space-x-reverse text-muted hover:text-success transition-colors duration-200 bg-surface-50 rounded-lg px-3 py-2 text-sm">
                             <img src="https://pourjanali.ir/images/logo.png" alt="نشان توسعه‌دهنده" width="16" height="16" class="h-4 w-4 rounded-full" loading="lazy" decoding="async">
                             <span>توسعه‌دهنده</span>
                         </a>
@@ -727,13 +739,13 @@
                 </div>
                 
                 <div class="text-center md:text-left">
-                    <h4 class="text-lg font-semibold text-white mb-4">ارتباط با ما</h4>
+                    <h4 class="text-lg font-semibold text-primary mb-4">ارتباط با ما</h4>
                     <div class="space-y-3">
-                        <a href="https://t.me/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-gray-800 hover:bg-gray-700 rounded-xl px-4 py-2.5 transition-all duration-200 border border-gray-700 hover:border-[#229ED9] w-full max-w-xs text-sm">
+                        <a href="https://t.me/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-surface hover:bg-surface-3 rounded-xl px-4 py-2.5 transition-all duration-200 border border-card hover:border-[#229ED9] w-full max-w-xs text-sm">
                             <svg class="w-5 h-5 text-[#229ED9] flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" /></svg>
-                            <div class="text-right flex-1"><p class="text-white font-medium text-sm">ربات تلگرام</p><p class="text-gray-400 text-xs">زمان قطار در جیب شما</p></div>
+                            <div class="text-right flex-1"><p class="text-primary font-medium text-sm">ربات تلگرام</p><p class="text-muted text-xs">زمان قطار در جیب شما</p></div>
                         </a>
-                        <a href="https://ble.ir/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-gray-800 hover:bg-gray-700 rounded-xl px-4 py-2.5 transition-all duration-200 border border-gray-700 hover:border-[#00B894] w-full max-w-xs text-sm">
+                        <a href="https://ble.ir/TimeMetro_ir_Bot?start=site" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-surface hover:bg-surface-3 rounded-xl px-4 py-2.5 transition-all duration-200 border border-card hover:border-[#00B894] w-full max-w-xs text-sm">
                             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                                 <rect width="24" height="24" rx="5" fill="#00B894" />
                                 <g fill="#fff">
@@ -742,21 +754,21 @@
                                 </g>
                                 <path d="M9.4 13 L11.8 15.4 L16.2 10.4" fill="none" stroke="#00B894" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
-                            <div class="text-right flex-1"><p class="text-white font-medium text-sm">ربات بله</p><p class="text-gray-400 text-xs">زمان قطار در جیب شما</p></div>
+                            <div class="text-right flex-1"><p class="text-primary font-medium text-sm">ربات بله</p><p class="text-muted text-xs">زمان قطار در جیب شما</p></div>
                         </a>
-                        <a href="https://feedback.onl/fa/b/timemetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-gray-800 hover:bg-gray-700 rounded-xl px-4 py-2.5 transition-all duration-200 border border-gray-700 hover:border-blue-500 w-full max-w-xs text-sm">
-                            <svg class="w-5 h-5 text-white flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                            <div class="text-right flex-1"><p class="text-white font-medium text-sm">ارسال بازخورد</p><p class="text-gray-400 text-xs">نظرات و پیشنهادات شما</p></div>
+                        <a href="https://feedback.onl/fa/b/timemetro" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center md:justify-start space-x-3 space-x-reverse bg-surface hover:bg-surface-3 rounded-xl px-4 py-2.5 transition-all duration-200 border border-card hover:border-blue-500 w-full max-w-xs text-sm">
+                            <svg class="w-5 h-5 text-primary flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                            <div class="text-right flex-1"><p class="text-primary font-medium text-sm">ارسال بازخورد</p><p class="text-muted text-xs">نظرات و پیشنهادات شما</p></div>
                         </a>
                     </div>
                 </div>
             </div>
-            <div class="border-t border-gray-800 mt-8 pt-8">
+            <div class="border-t border-card mt-8 pt-8">
                 <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 text-center">
                     <div class="space-y-2">
-                        <p class="text-gray-500 text-sm">نسخه ۲.۱.۰ | ساخته شده با ❤️ برای مردم تبریز</p>
+                        <p class="text-muted text-sm">نسخه ۲.۱.۰ | ساخته شده با ❤️ برای مردم تبریز</p>
                     </div>
-                    <div><p class="text-gray-500 text-sm">© تمامی حقوق محفوظ است</p></div>
+                    <div><p class="text-muted text-sm">© تمامی حقوق محفوظ است</p></div>
                 </div>
             </div>
         </div>
@@ -1116,10 +1128,10 @@
             },
 
             createStationCard(title, times, themeColor) {
-                if (times.length === 0) return `<div role="status" class="bg-gray-800 rounded-lg p-5 text-center text-gray-400 border border-gray-700">برای این مسیر زمانی ثبت نشده است.</div>`;
+                if (times.length === 0) return `<div role="status" class="bg-surface rounded-lg p-5 text-center text-muted border border-card">برای این مسیر زمانی ثبت نشده است.</div>`;
                 
                 const nextTrainIdx = this.findNextTrainIndex(times);
-                let html = `<div class="bg-gray-800 rounded-lg shadow-lg overflow-hidden border border-gray-700"><div class="px-5 py-4 bg-gray-700/50"><h3 class="text-lg font-semibold">${title}</h3></div><div class="p-5"><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">`;
+                let html = `<div class="bg-surface rounded-lg shadow-lg overflow-hidden border border-card"><div class="px-5 py-4 bg-surface-2-50"><h3 class="text-lg font-semibold">${title}</h3></div><div class="p-5"><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">`;
                 
                 times.forEach((time, idx) => {
                     const isNext = (idx === nextTrainIdx);
@@ -1129,14 +1141,14 @@
                     const minsFa = toPersianDigits(mins);
                     
                     let classes = "text-center rounded-md p-2 text-lg font-medium tabular-nums transition-colors ";
-                    let colorClass = themeColor === 'blue' ? "bg-blue-600 text-white shadow-lg scale-105" : "bg-green-600 text-white shadow-lg scale-105";
+                    let colorClass = themeColor === 'blue' ? "bg-blue-700 text-white shadow-lg scale-105" : "bg-green-700 text-white shadow-lg scale-105";
                     
                     if (isNext) classes += colorClass;
-                    else if (isPast) classes += "bg-gray-700/50 text-gray-500 line-through";
-                    else classes += "bg-gray-700 text-gray-200";
+                    else if (isPast) classes += "bg-surface-2-50 text-muted line-through";
+                    else classes += "bg-surface-2 text-primary";
 
                     const stateText = isNext ? `${minsFa} دقیقه تا حرکت` : isPast ? 'گذشته' : `${minsFa} دقیقه تا حرکت`;
-                    html += `<div class="${classes}" aria-label="حرکت ساعت ${timeFa}، ${stateText}"><div class="font-bold">${timeFa}</div><div class="text-xs mt-1 ${isNext ? 'text-blue-100' : 'text-gray-400'}">${isPast ? 'گذشته' : minsFa + ' دقیقه'}</div></div>`;
+                    html += `<div class="${classes}" aria-label="حرکت ساعت ${timeFa}، ${stateText}"><div class="font-bold">${timeFa}</div><div class="text-xs mt-1 ${isNext ? (themeColor === 'blue' ? 'text-blue-100' : 'text-green-100') : 'text-muted'}">${isPast ? 'گذشته' : minsFa + ' دقیقه'}</div></div>`;
                 });
                 return html + `</div></div></div>`;
             },
@@ -1161,7 +1173,7 @@
             },
 
             showError(msg) {
-                this.scheduleContainer.innerHTML = `<div role="alert" class="bg-red-900 border border-red-700 text-red-100 px-4 py-3 rounded-lg">${msg}</div>`;
+                this.scheduleContainer.innerHTML = `<div role="alert" class="callout-danger px-4 py-3 rounded-lg">${msg}</div>`;
             }
         };
 

@@ -12,35 +12,66 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@100..900&display=swap" rel="stylesheet">
     <meta name="theme-color" content="#111827">
+    <meta name="color-scheme" content="light dark">
+
+    <!-- Theme: resolve first paint BEFORE any CSS/content renders (FOUC guard). -->
+    <script>
+        (function () {
+            var theme = 'light', mode = 'system';
+            try {
+                var s = localStorage.getItem('timemetro-theme');
+                if (s === 'light' || s === 'dark' || s === 'system') mode = s;
+            } catch (e) { /* storage unavailable → light */ }
+            if (mode === 'light' || mode === 'dark') {
+                theme = mode;
+            } else {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                } catch (e) { /* undeterminable → light */ }
+            }
+            var r = document.documentElement;
+            r.setAttribute('data-theme', theme);
+            r.setAttribute('data-theme-mode', mode);
+            r.style.colorScheme = theme;
+            var c = document.querySelector('meta[name="color-scheme"]');
+            if (c) c.setAttribute('content', theme);
+            var h = document.querySelector('meta[name="theme-color"]');
+            if (h) h.setAttribute('content', theme === 'dark' ? '#111827' : '#F5F7FA');
+        })();
+    </script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
     <style>
-        :root { color-scheme: dark; font-family: 'Estedad', sans-serif; background: #111827; color: #f3f4f6; }
-        button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
+        html, body, button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; background: #111827; font-family: 'Estedad', sans-serif; }
-        header { border-bottom: 1px solid #374151; background: rgba(17, 24, 39, .96); }
+        body { margin: 0; min-height: 100vh; background: var(--c-bg); color: var(--c-text); font-family: 'Estedad', sans-serif; }
+        header { border-bottom: 1px solid var(--c-border); background: var(--c-header); }
         header, main, footer { padding-inline: 1rem; }
         header > div, main, footer > div { width: min(100%, 56rem); margin-inline: auto; }
-        header > div { padding-block: 1.25rem; }
-        .brand { color: #fff; text-decoration: none; font-size: 1.2rem; font-weight: 700; }
-        .brand span { color: #60a5fa; }
+        header > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.25rem; }
+        .brand { color: var(--c-text); text-decoration: none; font-size: 1.2rem; font-weight: 700; }
+        .brand span { color: var(--c-brand-1); }
         main { padding-block: 2rem 3rem; }
-        article { border: 1px solid #374151; border-radius: 1rem; background: rgba(31, 41, 55, .72); padding: clamp(1.25rem, 4vw, 2.5rem); box-shadow: 0 18px 50px rgba(0, 0, 0, .18); }
-        h1 { margin: 0 0 .75rem; font-size: clamp(1.7rem, 4vw, 2.25rem); }
-        .lead { margin: 0 0 2rem; color: #d1d5db; line-height: 2; }
-        section { border-top: 1px solid #4b5563; padding-top: 1.5rem; margin-top: 1.5rem; }
-        h2 { margin: 0 0 .75rem; color: #93c5fd; font-size: 1.2rem; }
-        p, li { color: #d1d5db; line-height: 2; }
+        article { border: 1px solid var(--c-border); border-radius: 1rem; background: var(--c-surface-72); padding: clamp(1.25rem, 4vw, 2.5rem); box-shadow: var(--shadow-card); }
+        h1 { margin: 0 0 .75rem; font-size: clamp(1.7rem, 4vw, 2.25rem); color: var(--c-text); }
+        .lead { margin: 0 0 2rem; color: var(--c-text-2); line-height: 2; }
+        section { border-top: 1px solid var(--c-border-2); padding-top: 1.5rem; margin-top: 1.5rem; }
+        h2 { margin: 0 0 .75rem; color: var(--c-info); font-size: 1.2rem; }
+        p, li { color: var(--c-text-2); line-height: 2; }
+        a { color: var(--c-info); }
         ul { margin: .5rem 0 0; padding-right: 1.25rem; }
-        .back { display: inline-flex; margin-top: 2rem; padding: .75rem 1rem; border-radius: .75rem; background: #2563eb; color: #fff; text-decoration: none; }
-        .back:hover { background: #1d4ed8; }
-        :focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
-        footer { border-top: 1px solid #1f2937; color: #9ca3af; font-size: .875rem; }
+        .back { display: inline-flex; margin-top: 2rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--c-cta-1); color: #fff; text-decoration: none; }
+        .back:hover { background: var(--c-cta-1-hover); }
+        footer { border-top: 1px solid var(--c-border); color: var(--c-text-3); font-size: .875rem; }
         footer > div { padding-block: 1.25rem; }
     </style>
 </head>
 <body>
     <header>
-        <div><a class="brand" href="/"><span>TimeMetro</span> | برنامه مترو تبریز</a></div>
+        <div>
+            <a class="brand" href="/"><span>TimeMetro</span> | برنامه مترو تبریز</a>
+            <div data-theme-switcher></div>
+        </div>
     </header>
     <main>
         <article>

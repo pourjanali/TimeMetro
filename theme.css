@@ -1,0 +1,431 @@
+/* ============================================================================
+   TimeMetro — Dual-theme design system (Light · Dark)
+   ----------------------------------------------------------------------------
+   Architecture:
+     :root                → Light tokens (default; also the fallback)
+     [data-theme="dark"]  → Dark tokens (identity = the original site)
+     [data-theme="light"] → Explicit light (re-affirms color-scheme)
+   The resolved theme is written to <html data-theme> by the inline FOUC
+   script in each page's <head> before first paint; theme.js manages the
+   switcher, persistence (localStorage: timemetro-theme) and OS sync.
+   Semantic utility classes below map HTML class names → tokens so no
+   component needs to know which theme is active.
+   ========================================================================== */
+
+/* ---------- Tokens · Light (premium transit palette) ---------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --c-bg: #F5F7FA;
+  --c-bg-footer-end: #E9EEF5;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #F0F3F7;
+  --c-surface-3: #E4E9F0;                              /* hover */
+  --c-surface-50: rgba(255, 255, 255, 0.75);           /* was bg-gray-800/50 */
+  --c-surface-30: rgba(255, 255, 255, 0.55);           /* was bg-gray-800/30 */
+  --c-surface-2-50: rgba(240, 243, 247, 0.8);          /* was bg-gray-700/50 */
+  --c-surface-60: rgba(255, 255, 255, 0.6);            /* gradient mid-stop */
+  --c-header: rgba(255, 255, 255, 0.92);
+
+  /* Text */
+  --c-text: #172033;
+  --c-text-secondary: #475467;
+  --c-text-muted: #5D6675;
+
+  /* Borders */
+  --c-border: #E4E9F0;
+  --c-border-strong: #D0D5DD;
+  --c-control-border: #7A828F;
+
+  /* Status (all ≥4.5:1 on light surfaces — WCAG AA) */
+  --c-success: #15803D;
+  --c-warning: #B45309;
+  --c-danger: #D42121;
+  --c-info: #2563EB;
+  --c-purple: #9333EA;
+  --c-orange: #C2410C;
+
+  /* Direction accents (summary cards) */
+  --c-dir1: #1D4ED8;
+  --c-dir1-soft: #2563EB;
+  --c-dir2: #15803D;
+  --c-dir2-soft: #15803D;
+
+  /* Brand title gradient (logo wordmark) */
+  --c-brand-1: #2563EB;
+  --c-brand-2: #059669;
+
+  /* Callouts */
+  --c-warning-bg: #FEF3C7;
+  --c-warning-border: #F59E0B;
+  --c-warning-text: #92400E;
+  --c-danger-bg: #FEF2F2;
+  --c-danger-border: #FCA5A5;
+  --c-danger-text: #991B1B;
+
+  /* Misc */
+  --c-focus: #2563EB;
+  --c-select-bg: #F0F3F7;
+  --c-shadow-lg: 0 18px 50px rgba(23, 32, 51, 0.08);
+
+  /* Standalone pages (privacy/terms/404) aliases */
+  --c-text-2: #475467;
+  --c-text-3: #5D6675;
+  --c-border-2: #D0D5DD;
+  --c-surface-72: rgba(255, 255, 255, 0.72);
+  --shadow-card: 0 18px 50px rgba(23, 32, 51, 0.08);
+  --c-cta-1: #2563EB;
+  --c-cta-1-hover: #1D4ED8;
+}
+
+/* ---------- Tokens · Dark (preserves the original identity) --------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-bg: #111827;
+  --c-bg-footer-end: #030712;
+  --c-surface: #1F2937;
+  --c-surface-2: #374151;
+  --c-surface-3: #374151;
+  --c-surface-50: rgba(31, 41, 55, 0.5);
+  --c-surface-30: rgba(31, 41, 55, 0.3);
+  --c-surface-2-50: rgba(55, 65, 81, 0.5);
+  --c-surface-60: rgba(31, 41, 55, 0.6);
+  --c-header: rgba(17, 24, 39, 0.95);
+
+  --c-text: #F9FAFB;
+  --c-text-secondary: #D1D5DB;
+  --c-text-muted: #A9B2BE;
+
+  --c-border: #374151;
+  --c-border-strong: #4B5563;
+  --c-control-border: #8B93A3;
+
+  --c-success: #4ADE80;
+  --c-warning: #FACC15;
+  --c-danger: #F87171;
+  --c-info: #60A5FA;
+  --c-purple: #C084FC;
+  --c-orange: #FB923C;
+
+  --c-dir1: #93C5FD;
+  --c-dir1-soft: #BFDBFE;
+  --c-dir2: #86EFAC;
+  --c-dir2-soft: #BBF7D0;
+
+  --c-brand-1: #60A5FA;
+  --c-brand-2: #4ADE80;
+
+  --c-warning-bg: rgba(113, 63, 18, 0.35);
+  --c-warning-border: #B45309;
+  --c-warning-text: #FEF3C7;
+  --c-danger-bg: rgba(127, 29, 29, 0.45);
+  --c-danger-border: #B91C1C;
+  --c-danger-text: #FEE2E2;
+
+  --c-focus: #93C5FD;
+  --c-select-bg: #374151;
+  --c-shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.28);
+
+  /* Standalone pages (privacy/terms/404) aliases */
+  --c-text-2: #D1D5DB;
+  --c-text-3: #A9B2BE;
+  --c-border-2: #4B5563;
+  --c-surface-72: rgba(31, 41, 55, 0.72);
+  --shadow-card: 0 18px 50px rgba(0, 0, 0, 0.28);
+  --c-cta-1: #2563EB;
+  --c-cta-1-hover: #1D4ED8;
+}
+
+/* Explicit light selection (tokens already live on :root) */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ============================================================================
+   Base
+   ========================================================================== */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+}
+
+:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+}
+
+/* Native controls follow the active theme (popup lists, scrollbars, etc.) */
+select,
+optgroup,
+option {
+  font-family: 'Estedad', sans-serif;
+}
+
+select {
+  background-color: var(--c-select-bg);
+  color: var(--c-text);
+}
+
+select option,
+select optgroup {
+  background-color: var(--c-select-bg);
+  color: var(--c-text);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--c-surface-30); }
+::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--c-text-muted); }
+
+/* ============================================================================
+   Semantic utilities — background
+   ========================================================================== */
+.bg-app       { background-color: var(--c-bg); }
+.bg-header    { background-color: var(--c-header); }
+.bg-surface   { background-color: var(--c-surface); }
+.bg-surface-2 { background-color: var(--c-surface-2); }
+.bg-surface-50  { background-color: var(--c-surface-50); }
+.bg-surface-30  { background-color: var(--c-surface-30); }
+.bg-surface-2-50 { background-color: var(--c-surface-2-50); }
+
+.hover\:bg-surface-3:hover { background-color: var(--c-surface-3); }
+
+/* ============================================================================
+   Semantic utilities — text
+   ========================================================================== */
+.text-primary   { color: var(--c-text); }
+.text-secondary { color: var(--c-text-secondary); }
+.text-muted     { color: var(--c-text-muted); }
+
+.text-success { color: var(--c-success); }
+.text-warning { color: var(--c-warning); }
+.text-danger  { color: var(--c-danger); }
+.text-info    { color: var(--c-info); }
+.text-purple  { color: var(--c-purple); }
+.text-orange  { color: var(--c-orange); }
+
+.text-dir1       { color: var(--c-dir1); }
+.text-dir1-soft  { color: var(--c-dir1-soft); }
+.text-dir2       { color: var(--c-dir2); }
+.text-dir2-soft  { color: var(--c-dir2-soft); }
+
+.hover\:text-info:hover    { color: var(--c-info); }
+.hover\:text-success:hover { color: var(--c-success); }
+.hover\:text-purple:hover  { color: var(--c-purple); }
+
+/* ============================================================================
+   Semantic utilities — borders
+   ========================================================================== */
+.border-card   { border-color: var(--c-border); }
+.border-strong { border-color: var(--c-border-strong); }
+.border-control { border-color: var(--c-control-border); }
+
+/* ============================================================================
+   Composite components
+   ========================================================================== */
+
+/* Logo wordmark gradient (large bold text — AA in both themes) */
+.brand-title {
+  background-image: linear-gradient(to left, var(--c-brand-1), var(--c-brand-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Next-train summary cards */
+.summary-card {
+  background-image: linear-gradient(to bottom right, var(--c-surface), var(--c-bg));
+}
+
+/* Page footer */
+.footer-surface {
+  background-image: linear-gradient(to bottom, var(--c-bg), var(--c-bg-footer-end));
+}
+
+/* Messenger CTA banners (brand tints over a themed mid-stop) */
+.cta-telegram {
+  background-image: linear-gradient(to left, rgba(34, 158, 217, 0.15), var(--c-surface-60), rgba(37, 99, 235, 0.1));
+}
+.cta-bale {
+  background-image: linear-gradient(to left, rgba(0, 184, 148, 0.15), var(--c-surface-60), rgba(5, 150, 105, 0.1));
+}
+
+/* Inline callouts (noscript warning, runtime errors) */
+.callout-warning {
+  background-color: var(--c-warning-bg);
+  border: 1px solid var(--c-warning-border);
+  color: var(--c-warning-text);
+}
+.callout-danger {
+  background-color: var(--c-danger-bg);
+  border: 1px solid var(--c-danger-border);
+  color: var(--c-danger-text);
+}
+
+/* ============================================================================
+   Theme transitions (180–250ms; disabled by prefers-reduced-motion below)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  header,
+  footer,
+  select,
+  .bg-app, .bg-header, .bg-surface, .bg-surface-2,
+  .bg-surface-50, .bg-surface-30, .bg-surface-2-50,
+  .text-primary, .text-secondary, .text-muted,
+  .text-success, .text-warning, .text-danger, .text-info,
+  .text-purple, .text-orange,
+  .text-dir1, .text-dir1-soft, .text-dir2, .text-dir2-soft,
+  .border-card, .border-strong, .border-control,
+  .summary-card, .footer-surface, .callout-warning, .callout-danger,
+  .theme-toggle, .theme-menu-item {
+    transition:
+      background-color 200ms ease,
+      background-image 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+}
+
+/* ============================================================================
+   Theme switcher (compact header control)
+   ========================================================================== */
+.theme-switcher {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--c-border);
+  background-color: var(--c-surface-50);
+  color: var(--c-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.theme-toggle:hover {
+  background-color: var(--c-surface-2);
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+}
+
+.theme-toggle[aria-expanded="true"] {
+  background-color: var(--c-surface-2);
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  display: none;
+}
+
+/* Show the icon matching the selected MODE (not the resolved theme) */
+html[data-theme-mode="light"]  .theme-toggle .icon-light,
+html[data-theme-mode="dark"]   .theme-toggle .icon-dark,
+html[data-theme-mode="system"] .theme-toggle .icon-system {
+  display: block;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 60;
+  min-width: 10.5rem;
+  padding: 0.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.theme-menu[hidden] {
+  display: none;
+}
+
+.theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--c-text-secondary);
+  font-family: 'Estedad', sans-serif;
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.theme-menu-item:hover {
+  background-color: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.theme-menu-item[aria-checked="true"] {
+  background-color: var(--c-surface-2);
+  color: var(--c-info);
+  font-weight: 600;
+}
+
+.theme-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.theme-menu-item .check {
+  margin-inline-start: auto;
+  opacity: 0;
+}
+
+.theme-menu-item[aria-checked="true"] .check {
+  opacity: 1;
+}
+
+/* ============================================================================
+   Reduced motion — kill all animation/transition (existing site behavior)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
