@@ -1,0 +1,40 @@
+name: Bot profile settings
+
+# Applies name / descriptions / command menu to the Telegram bot via
+# the Bot API, using the TELEGRAM_BOT_TOKEN repo secret.
+# The profile photo must still be uploaded manually: @BotFather → /setuserpic
+# (source image: telegram-bot/assets/bot-logo.png)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Apply bot settings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python telegram-bot/tools/configure_bot.py
+
+      - name: Verify (getMe + getters)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          TOKEN="$TELEGRAM_BOT_TOKEN"
+          echo "::group::getMe"
+          curl -s "https://api.telegram.org/bot${TOKEN}/getMe"
+          echo "::endgroup::"
+          echo "::group::getMyDescription"
+          curl -s "https://api.telegram.org/bot${TOKEN}/getMyDescription"
+          echo "::endgroup::"
+          echo "::group::getMyCommands"
+          curl -s "https://api.telegram.org/bot${TOKEN}/getMyCommands"
+          echo "::endgroup::"
