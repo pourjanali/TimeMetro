@@ -25,6 +25,10 @@ on:
         description: "Re-register Telegram webhook after deploy"
         type: boolean
         default: true
+      configure:
+        description: "Apply bot profile (name/descriptions/commands) via Bot API"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -245,3 +249,45 @@ jobs:
               echo "| Health | ${WORKER_URL}/health |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # 3) Bot profile settings — manual only (configure=true)
+  #    Name / descriptions / command menu via Bot API.
+  #    Logo: @BotFather → /setuserpic (assets/bot-logo.png) — API can't set it.
+  # ---------------------------------------------------------------------------
+  configure:
+    name: Configure bot profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'workflow_dispatch' && inputs.configure
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Apply settings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python telegram-bot/tools/configure_bot.py
+
+      - name: Verify (getMe / descriptions / commands)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          T="$TELEGRAM_BOT_TOKEN"
+          {
+            echo "### Bot profile verification"
+            echo '```json'
+            curl -s "https://api.telegram.org/bot${T}/getMe"
+            curl -s "https://api.telegram.org/bot${T}/getMyDescription"
+            curl -s "https://api.telegram.org/bot${T}/getMyAboutText"
+            curl -s "https://api.telegram.org/bot${T}/getMyCommands"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # fail the job if getMe is not ok
+          curl -fsS "https://api.telegram.org/bot${T}/getMe" | grep -q '"ok":true'
