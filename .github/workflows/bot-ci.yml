@@ -292,14 +292,27 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           T="$TELEGRAM_BOT_TOKEN"
+          # Extract key fields and surface them as annotations (logs 404/EOF)
+          ME=$(curl -fsS "https://api.telegram.org/bot${T}/getMe")
+          DESC=$(curl -fsS "https://api.telegram.org/bot${T}/getMyDescription")
+          SHORT=$(curl -fsS "https://api.telegram.org/bot${T}/getMyShortDescription")
+          CMDS=$(curl -fsS "https://api.telegram.org/bot${T}/getMyCommands")
+          echo "$ME" | grep -q '"ok":true'
+          python3 - "$ME" "$DESC" "$SHORT" "$CMDS" <<'PY'
+          import json, sys
+          me, desc, short, cmds = (json.loads(x) for x in sys.argv[1:5])
+          result = me["result"]
+          print(f"::notice::bot = @{result['username']} — {result['first_name']}")
+          d = desc.get("result", {}).get("description", "")
+          print(f"::notice::description = {d[:100]}")
+          s = short.get("result", {}).get("short_description", "")
+          print(f"::notice::short = {s[:100]}")
+          cl = cmds.get("result", [])
+          print("::notice::commands = " + ", ".join("/" + c["command"] for c in cl))
+          PY
           {
             echo "### Bot profile verification"
             echo '```json'
-            curl -s "https://api.telegram.org/bot${T}/getMe"
-            curl -s "https://api.telegram.org/bot${T}/getMyDescription"
-            curl -s "https://api.telegram.org/bot${T}/getMyAboutText"
-            curl -s "https://api.telegram.org/bot${T}/getMyCommands"
+            echo "$ME"; echo "$DESC"; echo "$SHORT"; echo "$CMDS"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # fail the job if getMe is not ok
-          curl -fsS "https://api.telegram.org/bot${T}/getMe" | grep -q '"ok":true'
