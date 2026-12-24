@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+import urllib.error
 import urllib.request
 from urllib.parse import urlencode
 
@@ -63,8 +64,16 @@ def call(token: str, method: str, payload: dict) -> dict:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        # Telegram puts the real reason in the response body
+        body = exc.read().decode("utf-8", errors="replace")[:500]
+        try:
+            return json.loads(body)
+        except ValueError:
+            return {"ok": False, "description": f"HTTP {exc.code}: {body}"}
 
 
 def main() -> int:
