@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Static SEO/structure checks (Python port of tools/seo-check.ps1 rules
+that apply to this repository, plus theme-era invariants).
+
+Exit code 0 = all checks pass.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+errors: list[str] = []
+warnings: list[str] = []
+
+
+def check(cond: bool, msg: str) -> None:
+    if not cond:
+        errors.append(msg)
+
+
+def read(name: str) -> str:
+    p = ROOT / name
+    check(p.exists(), f"{name}: file missing")
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+index = read("index.html")
+privacy = read("privacy.html")
+terms = read("terms.html")
+page404 = read("404.html")
+
+# ---- index.html -----------------------------------------------------------
+check(len(re.findall(r"<title>.*?</title>", index, re.S)) == 1,
+      "index.html: must have exactly one <title>")
+check(len(re.findall(r'<meta name="description"', index)) == 1,
+      "index.html: must have exactly one meta description")
+check('meta name="keywords"' not in index,
+      "index.html: meta keywords must not exist")
+check(len(re.findall(r"<h1[ >]", index)) == 1,
+      "index.html: must have exactly one <h1>")
+check('<link rel="canonical" href="https://timemetro.ir/">' in index,
+      "index.html: canonical must be exactly https://timemetro.ir/")
+
+# ---- privacy / terms ------------------------------------------------------
+for name, canon in (("privacy.html", "https://timemetro.ir/privacy"),
+                    ("terms.html", "https://timemetro.ir/terms")):
+    txt = read(name)
+    check(len(re.findall(r"<title>.*?</title>", txt, re.S)) == 1,
+          f"{name}: must have exactly one <title>")
+    check(len(re.findall(r'<meta name="description"', txt)) == 1,
+          f"{name}: must have exactly one meta description")
+    check(len(re.findall(r"<h1[ >]", txt)) == 1,
+          f"{name}: must have exactly one <h1>")
+    check(f'<link rel="canonical" href="{canon}">' in txt,
+          f"{name}: canonical must be exactly {canon}")
+
+# ---- all pages: lang/dir, fonts, JSON-LD, ids, alts -----------------------
+for name, txt in (("index.html", index), ("privacy.html", privacy),
+                  ("terms.html", terms), ("404.html", page404)):
+    if not txt:
+        continue
+    if name != "404.html":  # 404 is noindex
+        check('lang="fa" dir="rtl"' in txt, f"{name}: must set lang=fa dir=rtl")
+    check("Vazirmatn" not in txt, f"{name}: Vazirmatn must not appear")
+    check("family=Estedad" in txt, f"{name}: must link family=Estedad")
+    # inline font-family rule for Estedad inside the page file itself
+    check(re.search(
+        r"(?is)(html|body|button\s*,\s*input\s*,\s*select\s*,\s*textarea)"
+        r"[^{]*\{[^}]*font-family\s*:[^}]*Estedad", txt),
+        f"{name}: missing inline Estedad font-family rule")
+    ids = re.findall(r'\bid="([^"]+)"', txt)
+    dupes = {i for i in ids if ids.count(i) > 1}
+    check(not dupes, f"{name}: duplicate ids {sorted(dupes)}")
+    for tag in re.findall(r"<img\b[^>]*>", txt):
+        check('alt="' in tag, f"{name}: <img> without alt: {tag[:80]}")
+    check('href="#"' not in txt, f"{name}: placeholder href=# found")
+
+# ---- JSON-LD --------------------------------------------------------------
+ld_blocks = re.findall(
+    r'<script type="application/ld\+json">(.*?)</script>', index, re.S)
+check(len(ld_blocks) >= 1, "index.html: at least one JSON-LD block required")
+for b in ld_blocks:
+    try:
+        json.loads(b)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"index.html: invalid JSON-LD: {e}")
+
+# ---- robots.txt / sitemap / redirects / app.js ----------------------------
+robots = read("robots.txt")
+check("sitemap:" in robots.lower(), "robots.txt: missing sitemap line")
+
+sitemap = read("sitemap.xml")
+locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
+allowed = {"https://timemetro.ir/", "https://timemetro.ir/privacy",
+           "https://timemetro.ir/terms"}
+check(set(locs) <= allowed and len(locs) == 3,
+      f"sitemap.xml: unexpected URLs {sorted(set(locs) - allowed)}")
+
+redirects = read("_redirects")
+check("/privacy.html /privacy 301" in redirects,
+      "_redirects: missing privacy 301")
+check("/index.html / 301" in redirects,
+      "_redirects: missing index 301")
+
+check((ROOT / "app.js").exists(), "app.js must exist")
+
+# ---- theme invariants -----------------------------------------------------
+check('data-theme-switcher' in index, "index.html: theme switcher mount missing")
+for name, txt in (("index.html", index), ("privacy.html", privacy),
+                  ("terms.html", terms), ("404.html", page404)):
+    if not txt:
+        continue
+    check("timemetro-theme" in txt, f"{name}: FOUC script / storage key missing")
+    check('href="/theme.css"' in txt or "theme.css" in txt,
+          f"{name}: theme.css link missing")
+    check("theme.js" in txt, f"{name}: theme.js reference missing")
+check((ROOT / "theme.css").exists(), "theme.css missing")
+check((ROOT / "theme.js").exists(), "theme.js missing")
+
+# forbidden content-area changes: schedule data & logic untouched
+for marker in ("csvDataNormal", "csvDataHoliday"):
+    check(marker in index, f"index.html: {marker} missing (must be untouched)")
+
+# ---- report ---------------------------------------------------------------
+if errors:
+    print(f"FAIL — {len(errors)} error(s):")
+    for e in errors:
+        print(f"  ✗ {e}")
+    sys.exit(1)
+print("PASS — all SEO/structure/theme checks green")
+if warnings:
+    for w in warnings:
+        print(f"  ⚠ {w}")

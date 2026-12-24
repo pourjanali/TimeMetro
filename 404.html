@@ -9,15 +9,44 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@100..900&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#111827">
+    <meta name="color-scheme" content="light dark">
+
+    <!-- Theme: resolve first paint BEFORE any CSS/content renders (FOUC guard). -->
+    <script>
+        (function () {
+            var theme = 'light', mode = 'system';
+            try {
+                var s = localStorage.getItem('timemetro-theme');
+                if (s === 'light' || s === 'dark' || s === 'system') mode = s;
+            } catch (e) { /* storage unavailable → light */ }
+            if (mode === 'light' || mode === 'dark') {
+                theme = mode;
+            } else {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                } catch (e) { /* undeterminable → light */ }
+            }
+            var r = document.documentElement;
+            r.setAttribute('data-theme', theme);
+            r.setAttribute('data-theme-mode', mode);
+            r.style.colorScheme = theme;
+            var c = document.querySelector('meta[name="color-scheme"]');
+            if (c) c.setAttribute('content', theme);
+            var h = document.querySelector('meta[name="theme-color"]');
+            if (h) h.setAttribute('content', theme === 'dark' ? '#111827' : '#F5F7FA');
+        })();
+    </script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
     <style>
-        :root { color-scheme: dark; font-family: 'Estedad', sans-serif; background: #111827; color: #f3f4f6; }
-        button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
-        body { min-height: 100vh; margin: 0; display: grid; place-items: center; text-align: center; }
+        html, body, button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; text-align: center; background: var(--c-bg); color: var(--c-text); font-family: 'Estedad', sans-serif; }
         main { max-width: 34rem; padding: 2rem; }
-        h1 { font-size: 2rem; margin: 0 0 1rem; }
-        p { color: #d1d5db; line-height: 1.9; }
-        a { display: inline-block; margin-top: 1rem; border-radius: .75rem; background: #2563eb; color: #fff; padding: .75rem 1.25rem; text-decoration: none; }
-        a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+        h1 { font-size: 2rem; margin: 0 0 1rem; color: var(--c-text); }
+        p { color: var(--c-text-2); line-height: 1.9; }
+        a { display: inline-block; margin-top: 1rem; border-radius: .75rem; background: var(--c-cta-1); color: #fff; padding: .75rem 1.25rem; text-decoration: none; }
+        a:hover { background: var(--c-cta-1-hover); }
     </style>
 </head>
 <body>
