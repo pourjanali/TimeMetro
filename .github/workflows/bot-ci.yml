@@ -138,9 +138,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: |
           printf '%s' "$TELEGRAM_BOT_TOKEN" | uv run pywrangler secret put TELEGRAM_BOT_TOKEN
+          if [ -n "$BALE_BOT_TOKEN" ]; then
+            printf '%s' "$BALE_BOT_TOKEN" | uv run pywrangler secret put BALE_BOT_TOKEN
+          else
+            echo "BALE_BOT_TOKEN not set — Bale webhook disabled (optional)"
+          fi
           if [ -n "$WEBHOOK_SECRET" ]; then
             printf '%s' "$WEBHOOK_SECRET" | uv run pywrangler secret put WEBHOOK_SECRET
           else
@@ -232,6 +238,23 @@ jobs:
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: |
           export WEBHOOK_URL="${WORKER_URL}/webhook"
+          uv run python scripts/set_webhook.py
+
+      - name: Register Bale webhook
+        if: >-
+          env.WORKER_URL != '' &&
+          ((github.event_name == 'workflow_dispatch' && inputs.set_webhook) ||
+           github.event_name == 'push')
+        working-directory: telegram-bot
+        env:
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+        run: |
+          if [ -z "$BALE_BOT_TOKEN" ]; then
+            echo "BALE_BOT_TOKEN not set — skipping Bale webhook"
+            exit 0
+          fi
+          export BOT_PLATFORM=bale
+          export WEBHOOK_URL="${WORKER_URL}/webhook/bale"
           uv run python scripts/set_webhook.py
 
       - name: Summary

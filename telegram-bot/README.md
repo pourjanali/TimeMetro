@@ -1,7 +1,18 @@
 # 🤖 TimeMetro Telegram Bot
 
-ربات تلگرام برنامه مترو تبریز — نمایش زمان حرکت قطارها بر اساس ایستگاه انتخابی.
-**@TimeMetro_ir_Bot**
+ربات تلگرام و بله برنامه مترو تبریز — نمایش زمان حرکت قطارها بر اساس ایستگاه انتخابی.
+**@TimeMetro_ir_Bot** (تلگرام) · **@TimeMetro_ir_Bot** (بله)
+
+## 📱 پلتفرم‌ها
+
+| پلتفرم | Base URL | قالب متن | مسیر webhook | توکن |
+|---|---|---|---|---|
+| تلگرام | `api.telegram.org` | HTML (`parse_mode`) | `/webhook` | `TELEGRAM_BOT_TOKEN` |
+| بله | `tapi.bale.ai` | Markdown (بدون parse_mode) | `/webhook/bale` | `BALE_BOT_TOKEN` (اختیاری) |
+
+هسته منطق (جدول، ایستگاه، کیبورد) مشترک است؛ لایه `bot/platform.py`
+تبدیل HTML→Markdown و انتخاب API base را انجام می‌دهد. تا وقتی
+`BALE_BOT_TOKEN` ست نشده، مسیر بله 404 برمی‌گرداند.
 
 دو حالت اجرا دارد:
 

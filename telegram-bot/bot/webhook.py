@@ -29,11 +29,12 @@ from .keyboards import (
     stations_keyboard,
     summary_keyboard,
 )
+from .platform import BALE, TELEGRAM, Platform
 from .schedule import day_type_for, tehran_now, tehran_today
 
 logger = logging.getLogger(__name__)
 
-API_BASE = "https://api.telegram.org"
+API_BASE = TELEGRAM.api_base  # legacy alias — prefer platform.api_base
 
 
 @dataclass
@@ -52,12 +53,18 @@ def _keyboard_json(rows: list[list[dict]]) -> dict:
 # Outbound call builders
 # ---------------------------------------------------------------------------
 
-def _send(chat_id: int, text: str, keyboard: list[list[dict]] | None = None) -> ApiCall:
+def _send(
+    chat_id: int,
+    text: str,
+    keyboard: list[list[dict]] | None = None,
+    platform: Platform = TELEGRAM,
+) -> ApiCall:
     payload: dict[str, Any] = {
         "chat_id": chat_id,
-        "text": text,
-        "parse_mode": "HTML",
+        "text": platform.format_text(text),
     }
+    if platform.supports_html:
+        payload["parse_mode"] = "HTML"
     if keyboard is not None:
         payload["reply_markup"] = _keyboard_json(keyboard)
     return ApiCall("sendMessage", payload)
@@ -68,13 +75,15 @@ def _edit(
     message_id: int,
     text: str,
     keyboard: list[list[dict]] | None = None,
+    platform: Platform = TELEGRAM,
 ) -> ApiCall:
     payload: dict[str, Any] = {
         "chat_id": chat_id,
         "message_id": message_id,
-        "text": text,
-        "parse_mode": "HTML",
+        "text": platform.format_text(text),
     }
+    if platform.supports_html:
+        payload["parse_mode"] = "HTML"
     if keyboard is not None:
         payload["reply_markup"] = _keyboard_json(keyboard)
     return ApiCall("editMessageText", payload)
@@ -100,18 +109,22 @@ def handle_update(
     update: dict[str, Any],
     metro: MetroData,
     now: str | None = None,
+    platform: Platform = TELEGRAM,
 ) -> list[ApiCall]:
     """
-    Process one Telegram update. Returns the ordered list of API calls
+    Process one bot update. Returns the ordered list of API calls
     to perform (executed by the caller via HTTP).
+
+    `platform` selects the API base, text formatting (HTML vs Bale
+    Markdown) and payload quirks; defaults to Telegram.
     """
     now = now or tehran_now().strftime("%H:%M:%S")
     today = day_type_for(tehran_today())
 
     if "callback_query" in update:
-        return _handle_callback(update["callback_query"], metro, now, today)
+        return _handle_callback(update["callback_query"], metro, now, today, platform)
     if "message" in update:
-        return _handle_message(update["message"], metro, now, today)
+        return _handle_message(update["message"], metro, now, today, platform)
     return []  # ignore everything else (edited messages, etc.)
 
 
@@ -120,6 +133,7 @@ def _handle_message(
     metro: MetroData,
     now: str,
     today: str,
+    platform: Platform = TELEGRAM,
 ) -> list[ApiCall]:
     chat_id = msg.get("chat", {}).get("id")
     if chat_id is None:
@@ -136,13 +150,14 @@ def _handle_message(
                 chat_id,
                 WELCOME_TEXT if cmd == "/start" else MENU_TEXT,
                 stations_keyboard(metro.stations),
+                platform,
             )
         ]
     if cmd == "/help":
-        return [_send(chat_id, HELP_TEXT)]
+        return [_send(chat_id, HELP_TEXT, platform=platform)]
 
     # default: show menu so users who send plain text aren't stuck
-    return [_send(chat_id, MENU_TEXT, stations_keyboard(metro.stations))]
+    return [_send(chat_id, MENU_TEXT, stations_keyboard(metro.stations), platform)]
 
 
 def _handle_callback(
@@ -150,6 +165,7 @@ def _handle_callback(
     metro: MetroData,
     now: str,
     today: str,
+    platform: Platform = TELEGRAM,
 ) -> list[ApiCall]:
     callback_id = cb.get("id", "")
     data = cb.get("data") or ""
@@ -157,8 +173,12 @@ def _handle_callback(
     chat_id = message.get("chat", {}).get("id")
     message_id = message.get("message_id")
 
-    # Always acknowledge the tap first (prevents the spinner on Telegram UI)
-    calls: list[ApiCall] = [_answer(callback_id)]
+    # Acknowledge the tap first (prevents the spinner on Telegram UI).
+    # Bale: ids starting with '1' are old clients without the method.
+    if platform.skip_legacy_callback_answer and str(callback_id).startswith("1"):
+        calls: list[ApiCall] = []
+    else:
+        calls = [_answer(callback_id)]
 
     if chat_id is None or message_id is None:
         return [c for c in calls if c]
@@ -167,7 +187,13 @@ def _handle_callback(
 
     if data == "menu":
         calls.append(
-            _edit(chat_id, message_id, MENU_TEXT, stations_keyboard(metro.stations))
+            _edit(
+                chat_id,
+                message_id,
+                MENU_TEXT,
+                stations_keyboard(metro.stations),
+                platform,
+            )
         )
         return calls
 
@@ -197,6 +223,7 @@ def _handle_callback(
                     chat_id,
                     text,
                     summary_keyboard(station_idx, mode, today),
+                    platform,
                 )
             )
             return calls
@@ -210,19 +237,21 @@ def _handle_callback(
                     message_id,
                     text,
                     summary_keyboard(station_idx, mode, today),
+                    platform,
                 )
             )
         else:  # full — edit card into full timetable
             text = build_full_for(metro, station_idx, mode, today, now=now)
             if len(text) > 4000:
                 for chunk in split_message(text, 4000):
-                    calls.append(_send(chat_id, chunk))
+                    calls.append(_send(chat_id, chunk, platform=platform))
                 calls.append(
                     _edit(
                         chat_id,
                         message_id,
                         "📋 جدول کامل در پیام‌های بالا ارسال شد.",
                         full_keyboard(station_idx, mode),
+                        platform,
                     )
                 )
             else:
@@ -232,6 +261,7 @@ def _handle_callback(
                         message_id,
                         text,
                         full_keyboard(station_idx, mode),
+                        platform,
                     )
                 )
         return calls
@@ -283,9 +313,17 @@ def _urllib_post(path: str, payload: dict) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def build_set_webhook_url(token: str, webhook_url: str, secret: str | None = None) -> str:
-    """URL to register the webhook (called once at deploy time)."""
+def build_set_webhook_url(
+    token: str,
+    webhook_url: str,
+    secret: str | None = None,
+    platform: Platform = TELEGRAM,
+) -> str:
+    """URL to register the webhook (called once at deploy time).
+
+    Bale's setWebhook accepts only `url` — no secret_token.
+    """
     params: dict[str, str] = {"url": webhook_url}
-    if secret:
+    if secret and platform.supports_webhook_secret:
         params["secret_token"] = secret
-    return f"{API_BASE}/bot{token}/setWebhook?" + urlencode(params)
+    return f"{platform.api_base}/bot{token}/setWebhook?" + urlencode(params)

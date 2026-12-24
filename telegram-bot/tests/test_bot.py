@@ -306,6 +306,76 @@ def test_rtl_and_short_dir():
     print("✓ RTL marks + short direction titles + code dividers")
 
 
+# ---------------------------------------------------------------------------
+# Bale platform (tapi.bale.ai — Markdown, no parse_mode)
+# ---------------------------------------------------------------------------
+
+def test_bale_markdown_conversion():
+    from bot.platform import html_to_bale_markdown
+
+    # bold: spaces around * … *
+    assert html_to_bale_markdown("<b>ایستگاه X</b>") == " *ایستگاه X* "
+    # italic: spaces around _ … _
+    assert html_to_bale_markdown("<i>توضیح</i>") == " _توضیح_ "
+    # <code>/<s> degrade to plain text
+    assert html_to_bale_markdown("<code>━━ 🔵 ━━</code>") == "━━ 🔵 ━━"
+    assert html_to_bale_markdown("<s>۰۵:۵۵</s>") == "۰۵:۵۵"
+    # mixed line
+    out = html_to_bale_markdown('🟢 <b>۱۷:۲۰</b> — ۱۰ دقیقه دیگر')
+    assert out == "🟢 *۱۷:۲۰* — ۱۰ دقیقه دیگر"
+    # no leftover HTML tags ever
+    sample = M.build_summary_for(METRO, 5, "a", "normal", now="10:00:00")
+    converted = html_to_bale_markdown(sample)
+    assert "<b>" not in converted and "<code>" not in converted
+    assert "<i>" not in converted and "</" not in converted
+    print("✓ bale markdown: bold/italic/code/s conversions, no tags left")
+
+
+def test_webhook_bale_flow():
+    """Same grammar as Telegram, but Markdown text and no parse_mode."""
+    from bot.platform import BALE
+
+    # /start → welcome in Markdown, no parse_mode
+    calls = handle_update({"message": {"chat": {"id": 1}, "text": "/start"}}, METRO, platform=BALE)
+    assert calls[0].method == "sendMessage"
+    assert "parse_mode" not in calls[0].payload
+    assert "*سلام!*" in calls[0].payload["text"]  # bold converted (بهمراه !)
+    assert "<b>" not in calls[0].payload["text"]
+
+    # sel: → delete + send, formatted for Bale
+    calls = handle_update(_cb("sel:0:a"), METRO, platform=BALE)
+    assert [c.method for c in calls] == ["answerCallbackQuery", "deleteMessage", "sendMessage"]
+    text = calls[2].payload["text"]
+    assert "parse_mode" not in calls[2].payload
+    assert "<" not in text.replace("<=", "")  # no HTML tags remain
+    assert "*ائل گؤلی*" in text or "ائل گؤلی" in text
+    # keyboard grammar identical
+    kb = calls[2].payload["reply_markup"]["inline_keyboard"]
+    assert kb[0][0]["callback_data"] == "full:0:a"
+
+    # legacy Bale client (callback id starting with '1') → no answerCallbackQuery
+    legacy = _cb("st:0:a", cbid="112233445")
+    calls2 = handle_update(legacy, METRO, platform=BALE)
+    assert all(c.method != "answerCallbackQuery" for c in calls2)
+    assert calls2[0].method == "editMessageText"
+
+    # Telegram path unchanged: parse_mode present
+    tg = handle_update(_cb("st:0:a"), METRO)
+    assert tg[1].payload.get("parse_mode") == "HTML"
+    print("✓ bale flow: markdown payloads, no parse_mode, legacy callback skip")
+
+
+def test_bale_webhook_url_no_secret():
+    from bot.platform import BALE, TELEGRAM
+    from bot.webhook import build_set_webhook_url
+
+    tg = build_set_webhook_url("TOK", "https://x/webhook", "s3cret", TELEGRAM)
+    assert "api.telegram.org" in tg and "secret_token=s3cret" in tg
+    bale = build_set_webhook_url("TOK", "https://x/webhook/bale", "s3cret", BALE)
+    assert "tapi.bale.ai" in bale and "secret_token" not in bale
+    print("✓ setWebhook URL: platform base + secret only on Telegram")
+
+
 if __name__ == "__main__":
     test_load()
     test_fallback_embedded()
@@ -327,4 +397,7 @@ if __name__ == "__main__":
     test_webhook_serializable()
     test_tehran_timezone()
     test_rtl_and_short_dir()
+    test_bale_markdown_conversion()
+    test_webhook_bale_flow()
+    test_bale_webhook_url_no_secret()
     print("\nALL TESTS PASSED ✅")

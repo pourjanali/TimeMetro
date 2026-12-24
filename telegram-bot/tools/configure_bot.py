@@ -1,11 +1,18 @@
-"""Apply Telegram bot profile settings via the Bot API.
+"""Apply bot profile settings via the Bot API (Telegram or Bale).
 
-Sets name, descriptions, about text and the command menu in one run.
-The profile photo (logo) cannot be set via API — upload it with
-@BotFather → /setuserpic.
+Sets name, descriptions and the command menu in one run.
+The profile photo (logo) cannot be set via the Telegram API — upload it
+with @BotFather → /setuserpic (Bale: setMyProfilePhoto exists, but the
+multipart flow is left to @botfather there too).
 
 Usage:
+    # Telegram (default)
     export TELEGRAM_BOT_TOKEN=...   # or pass as argv[1]
+    python telegram-bot/tools/configure_bot.py
+
+    # Bale
+    export BOT_PLATFORM=bale
+    export BALE_BOT_TOKEN=...
     python telegram-bot/tools/configure_bot.py
 
 Idempotent: safe to re-run; every method returns the same result.
@@ -14,11 +21,13 @@ Idempotent: safe to re-run; every method returns the same result.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 from urllib.parse import urlencode
 
+# Overridden below when BOT_PLATFORM=bale
 API = "https://api.telegram.org"
 
 # ---------------------------------------------------------------- settings
@@ -78,13 +87,20 @@ def call(token: str, method: str, payload: dict) -> dict:
 
 
 def main() -> int:
+    global API
+
+    which = (os.environ.get("BOT_PLATFORM") or "telegram").strip().lower()
+    if which == "bale":
+        API = "https://tapi.bale.ai"
+        default_env = "BALE_BOT_TOKEN"
+    else:
+        default_env = "TELEGRAM_BOT_TOKEN"
+
     token = (sys.argv[1] if len(sys.argv) > 1 else "").strip()
     if not token:
-        import os
-
-        token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        token = os.environ.get(default_env, "").strip()
     if not token:
-        print("ERROR: TELEGRAM_BOT_TOKEN not provided", file=sys.stderr)
+        print(f"ERROR: {default_env} not provided", file=sys.stderr)
         return 1
 
     steps: list[tuple[str, str, dict]] = [
