@@ -28,8 +28,9 @@ BOT_NAME = "TimeMetro | مترو تبریز"
 # Shown in search results (≤120 chars)
 SHORT_DESCRIPTION = "زمان حرکت قطارهای مترو تبریز؛ سه قطار بعدی هر ایستگاه با شمارش معکوس."
 
-# Shown in the bot profile / «About» (≤120 chars)
-ABOUT_TEXT = "برنامه زمان‌بندی مترو تبریز — زمان قطار، جدول کامل و تشخیص خودکار روز عادی/تعطیل."
+# NOTE: the profile «About» text has no Bot API method — set it once via
+# @BotFather → /setabouttext (value kept here for reference):
+#   «برنامه زمان‌بندی مترو تبریز — زمان قطار، جدول کامل و تشخیص خودکار روز عادی/تعطیل.»
 
 # Shown in the empty chat before /start (≤512 chars)
 DESCRIPTION = "\n".join(
@@ -89,7 +90,6 @@ def main() -> int:
     steps: list[tuple[str, str, dict]] = [
         ("setMyName", "display name", {"name": BOT_NAME}),
         ("setMyShortDescription", "short description", {"short_description": SHORT_DESCRIPTION}),
-        ("setMyAboutText", "about text", {"about_text": ABOUT_TEXT}),
         ("setMyDescription", "description", {"description": DESCRIPTION}),
         (
             "setMyCommands",
