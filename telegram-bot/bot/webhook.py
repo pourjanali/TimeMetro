@@ -126,8 +126,9 @@ def _handle_message(
         return []
 
     text = (msg.get("text") or "").strip()
-    # strip bot mention: "/start@TimeMetro_ir_Bot"
-    cmd = text.split("@", 1)[0].lower()
+    # First token only: strips bot mention ("/start@TimeMetro_ir_Bot")
+    # and ignores deep-link args ("/start site" → "/start")
+    cmd = text.split()[0].split("@", 1)[0].lower() if text else ""
 
     if cmd in ("/start", "/menu"):
         return [
