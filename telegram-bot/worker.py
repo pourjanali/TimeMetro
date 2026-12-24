@@ -1,5 +1,10 @@
 """
-Cloudflare Worker entry — Telegram webhook for TimeMetro bot.
+Cloudflare Worker entry — Telegram + Bale webhooks for TimeMetro bot.
+
+Routes:
+    POST /webhook       → Telegram (TELEGRAM_BOT_TOKEN)
+    POST /webhook/bale  → Bale     (BALE_BOT_TOKEN, optional)
+    GET  /health        → readiness probe
 
 Deploy (from telegram-bot/):
     uv sync
@@ -23,6 +28,7 @@ from urllib.parse import urlparse
 from workers import Response, WorkerEntrypoint, fetch
 
 from bot.data import load_metro_data
+from bot.platform import BALE, TELEGRAM, Platform
 from bot.webhook import handle_update
 
 logging.basicConfig(level=logging.INFO)
@@ -58,17 +64,26 @@ def _header(request: Any, name: str) -> str:
     return "" if got is None else str(got)
 
 
-def _valid_secret_header(request: Any, env: Any) -> bool:
+def _valid_secret_header(request: Any, env: Any, platform: Platform) -> bool:
     """
-    If WEBHOOK_SECRET is configured, require it on every request
-    (X-Telegram-Bot-Api-Secret-Token header). If unset, allow
-    (Telegram still only knows the webhook URL).
+    Telegram: if WEBHOOK_SECRET is configured, require it on every request
+    (X-Telegram-Bot-Api-Secret-Token header). If unset, allow.
+    Bale: setWebhook has no secret_token — skip the header check.
     """
+    if not platform.supports_webhook_secret:
+        return True
     expected = _get_secret(env, "WEBHOOK_SECRET")
     if not expected:
         return True
     got = _header(request, "X-Telegram-Bot-Api-Secret-Token")
     return hmac.compare_digest(got, expected)
+
+
+# path → (platform, secret env var)
+_ROUTES: dict[str, tuple[Platform, str]] = {
+    "/webhook": (TELEGRAM, "TELEGRAM_BOT_TOKEN"),
+    "/webhook/bale": (BALE, "BALE_BOT_TOKEN"),
+}
 
 
 class Default(WorkerEntrypoint):
@@ -81,14 +96,17 @@ class Default(WorkerEntrypoint):
                     "ok": METRO is not None,
                     "stations": len(METRO.stations) if METRO else 0,
                     "has_token": bool(_get_secret(self.env, "TELEGRAM_BOT_TOKEN")),
+                    "has_bale_token": bool(_get_secret(self.env, "BALE_BOT_TOKEN")),
                     "has_webhook_secret": bool(
                         _get_secret(self.env, "WEBHOOK_SECRET")
                     ),
                 }
             )
 
-        if path != "/webhook":
+        route = _ROUTES.get(path)
+        if route is None:
             return Response.json({"error": "not found"}, status=404)
+        platform, token_env = route
 
         if request.method != "POST":
             return Response.json({"error": "method not allowed"}, status=405)
@@ -96,13 +114,16 @@ class Default(WorkerEntrypoint):
         if METRO is None:
             return Response.json({"error": "timetable not loaded"}, status=500)
 
-        if not _valid_secret_header(request, self.env):
-            logger.warning("webhook rejected: bad/missing secret token")
+        if not _valid_secret_header(request, self.env, platform):
+            logger.warning("%s webhook rejected: bad/missing secret token", platform.name)
             return Response.json({"error": "unauthorized"}, status=401)
 
-        token = _get_secret(self.env, "TELEGRAM_BOT_TOKEN")
+        token = _get_secret(self.env, token_env)
         if not token:
-            logger.error("TELEGRAM_BOT_TOKEN secret is not set")
+            # Bale is optional: 404 keeps it invisible until configured
+            if platform is BALE:
+                return Response.json({"error": "not found"}, status=404)
+            logger.error("%s secret is not set", token_env)
             return Response.json({"error": "server misconfigured"}, status=500)
 
         try:
@@ -110,26 +131,26 @@ class Default(WorkerEntrypoint):
             # regardless of FFI proxy quirks.
             update: dict = json.loads(await request.text())
         except Exception:
-            logger.warning("webhook rejected: invalid JSON body")
+            logger.warning("%s webhook rejected: invalid JSON body", platform.name)
             return Response.json({"error": "invalid JSON"}, status=400)
 
         if not isinstance(update, dict):
             return Response.json({"error": "invalid update shape"}, status=400)
 
         try:
-            calls = handle_update(update, METRO)
+            calls = handle_update(update, METRO, platform=platform)
         except Exception:
-            logger.exception("handle_update failed")
-            # 200 so Telegram doesn't retry a poison message forever
+            logger.exception("handle_update failed (%s)", platform.name)
+            # 200 so the messenger doesn't retry a poison message forever
             return Response.json({"ok": False, "handled": False})
 
-        results = await _execute_async(token, calls)
+        results = await _execute_async(token, calls, platform.api_base)
 
         failed = [r for r in results if r.get("error") or r.get("status", 200) >= 400]
         if failed:
-            # Non-2xx so Telegram schedules a retry and getWebhookInfo
+            # Non-2xx so the messenger schedules a retry and getWebhookInfo
             # surfaces last_error_message for debugging.
-            logger.error("Telegram API failures: %s", failed)
+            logger.error("%s API failures: %s", platform.name, failed)
             return Response.json(
                 {"ok": False, "calls": len(calls), "failures": failed},
                 status=502,
@@ -138,16 +159,16 @@ class Default(WorkerEntrypoint):
         return Response.json({"ok": True, "calls": len(calls), "results": len(results)})
 
 
-async def _execute_async(token: str, calls: list) -> list[dict]:
+async def _execute_async(token: str, calls: list, api_base: str) -> list[dict]:
     """Execute Bot API calls concurrently via the Workers-native fetch.
 
     All calls are independent (answer / delete / send), so running them
     in parallel makes the wall-clock cost ≈ one RTT instead of N.
+    `api_base` is https://api.telegram.org or https://tapi.bale.ai.
     """
-    from bot.webhook import API_BASE
 
     async def _one(call) -> dict[str, Any]:
-        url = f"{API_BASE}/bot{token}/{call.method}"
+        url = f"{api_base}/bot{token}/{call.method}"
         try:
             resp = await fetch(
                 url,
@@ -159,7 +180,7 @@ async def _execute_async(token: str, calls: list) -> list[dict]:
             body_text = await resp.text()
             entry: dict[str, Any] = {"method": call.method, "status": status}
             if status >= 400:
-                # Include Telegram's error description (never the token)
+                # Include the API's error description (never the token)
                 entry["detail"] = body_text[:300]
             return entry
         except Exception as exc:  # noqa: BLE001
