@@ -47,11 +47,12 @@ if ($canonicalTags.Count -ne 1 -or $canonical -ne 'https://timemetro.ir/') {
 
 foreach ($page in @(
     @{ Path = 'privacy.html'; Canonical = 'https://timemetro.ir/privacy' },
-    @{ Path = 'terms.html'; Canonical = 'https://timemetro.ir/terms' }
+    @{ Path = 'terms.html'; Canonical = 'https://timemetro.ir/terms' },
+    @{ Path = 'changelog.html'; Canonical = 'https://timemetro.ir/changelog' }
 )) {
     $pagePath = Join-Path $Root $page.Path
     if (-not (Test-Path -LiteralPath $pagePath -PathType Leaf)) {
-        Add-CheckError "Missing required legal page: $($page.Path)"
+        Add-CheckError "Missing required standalone page: $($page.Path)"
         continue
     }
 
@@ -76,7 +77,7 @@ foreach ($page in @(
     }
 }
 
-foreach ($fontPage in @('index.html', 'privacy.html', 'terms.html', '404.html')) {
+foreach ($fontPage in @('index.html', 'privacy.html', 'terms.html', 'changelog.html', '404.html')) {
     $fontPagePath = Join-Path $Root $fontPage
     if (-not (Test-Path -LiteralPath $fontPagePath -PathType Leaf)) {
         Add-CheckError "Missing font page: $fontPage"
@@ -135,7 +136,8 @@ foreach ($loc in $locs) {
     $allowedLocs = @(
         'https://timemetro.ir/',
         'https://timemetro.ir/privacy',
-        'https://timemetro.ir/terms'
+        'https://timemetro.ir/terms',
+        'https://timemetro.ir/changelog'
     )
     if ($loc -match '[?#]' -or $loc -notin $allowedLocs) {
         Add-CheckError "Non-canonical or parameterized sitemap URL: $loc"
@@ -147,7 +149,7 @@ if (-not (Test-Path -LiteralPath $redirectsPath -PathType Leaf)) {
     Add-CheckError 'Missing _redirects compatibility rules.'
 } else {
     $redirects = Get-Content -Raw -Encoding UTF8 $redirectsPath
-    foreach ($rule in @('/privacy.html /privacy 301', '/terms.html /terms 301')) {
+    foreach ($rule in @('/privacy.html /privacy 301', '/terms.html /terms 301', '/changelog.html /changelog 301')) {
         if ($redirects -notmatch [regex]::Escape($rule)) {
             Add-CheckError "Missing legacy redirect: $rule"
         }
@@ -156,6 +158,13 @@ if (-not (Test-Path -LiteralPath $redirectsPath -PathType Leaf)) {
 
 if (-not (Test-Path -LiteralPath (Join-Path $Root 'app.js') -PathType Leaf)) {
     Add-CheckError 'Missing legacy app.js compatibility file.'
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $Root 'weather.js') -PathType Leaf)) {
+    Add-CheckError 'Missing weather widget script (weather.js).'
+}
+if (-not [regex]::IsMatch($html, 'id="timemetro-weather"')) {
+    Add-CheckError 'index.html must mount the weather widget (id="timemetro-weather").'
 }
 
 if ([regex]::IsMatch($html, '(?is)<a\b[^>]*\bhref\s*=\s*["'']#["'']')) {

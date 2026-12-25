@@ -28,6 +28,7 @@ def read(name: str) -> str:
 index = read("index.html")
 privacy = read("privacy.html")
 terms = read("terms.html")
+changelog = read("changelog.html")
 page404 = read("404.html")
 
 # ---- index.html -----------------------------------------------------------
@@ -42,9 +43,10 @@ check(len(re.findall(r"<h1[ >]", index)) == 1,
 check('<link rel="canonical" href="https://timemetro.ir/">' in index,
       "index.html: canonical must be exactly https://timemetro.ir/")
 
-# ---- privacy / terms ------------------------------------------------------
+# ---- privacy / terms / changelog -------------------------------------------
 for name, canon in (("privacy.html", "https://timemetro.ir/privacy"),
-                    ("terms.html", "https://timemetro.ir/terms")):
+                    ("terms.html", "https://timemetro.ir/terms"),
+                    ("changelog.html", "https://timemetro.ir/changelog")):
     txt = read(name)
     check(len(re.findall(r"<title>.*?</title>", txt, re.S)) == 1,
           f"{name}: must have exactly one <title>")
@@ -57,7 +59,8 @@ for name, canon in (("privacy.html", "https://timemetro.ir/privacy"),
 
 # ---- all pages: lang/dir, fonts, JSON-LD, ids, alts -----------------------
 for name, txt in (("index.html", index), ("privacy.html", privacy),
-                  ("terms.html", terms), ("404.html", page404)):
+                  ("terms.html", terms), ("changelog.html", changelog),
+                  ("404.html", page404)):
     if not txt:
         continue
     if name != "404.html":  # 404 is noindex
@@ -85,6 +88,20 @@ for b in ld_blocks:
         json.loads(b)
     except Exception as e:  # noqa: BLE001
         errors.append(f"index.html: invalid JSON-LD: {e}")
+# changelog: validate JSON-LD if the page ships one
+for b in re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', changelog, re.S):
+    try:
+        json.loads(b)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"changelog.html: invalid JSON-LD: {e}")
+# commercial product page: internal audit provenance wording must not appear
+check("استنتاجی" not in changelog,
+      "changelog.html: audit wording 'استنتاجی' must not appear")
+check("نمایش‌داده‌شده در فوتر" not in changelog,
+      "changelog.html: audit wording 'نمایش‌داده‌شده در فوتر' must not appear")
+check("Open-Meteo" in changelog,
+      "changelog.html: Open-Meteo weather widget must be documented in 2.2.0")
 
 # ---- robots.txt / sitemap / redirects / app.js ----------------------------
 robots = read("robots.txt")
@@ -93,22 +110,63 @@ check("sitemap:" in robots.lower(), "robots.txt: missing sitemap line")
 sitemap = read("sitemap.xml")
 locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
 allowed = {"https://timemetro.ir/", "https://timemetro.ir/privacy",
-           "https://timemetro.ir/terms"}
-check(set(locs) <= allowed and len(locs) == 3,
+           "https://timemetro.ir/terms", "https://timemetro.ir/changelog"}
+check(set(locs) <= allowed and len(locs) == 4,
       f"sitemap.xml: unexpected URLs {sorted(set(locs) - allowed)}")
 
 redirects = read("_redirects")
 check("/privacy.html /privacy 301" in redirects,
       "_redirects: missing privacy 301")
+check("/terms.html /terms 301" in redirects,
+      "_redirects: missing terms 301")
+check("/changelog.html /changelog 301" in redirects,
+      "_redirects: missing changelog 301")
 check("/index.html / 301" in redirects,
       "_redirects: missing index 301")
 
 check((ROOT / "app.js").exists(), "app.js must exist")
 
+# ---- version single source of truth ----------------------------------------
+versionjs = read("version.js")
+m = re.search(r"TIMEMETRO_VERSION\s*=\s*['\"]([^'\"]+)['\"]", versionjs)
+check(bool(m) and m.group(1) == "2.2.0",
+      "version.js: TIMEMETRO_VERSION must be '2.2.0'")
+for name, txt in (("index.html", index), ("changelog.html", changelog)):
+    check('src="/version.js"' in txt, f"{name}: version.js script missing")
+    check("data-timemetro-version" in txt,
+          f"{name}: data-timemetro-version mount missing")
+check(re.search(r"نسخه\s*[0-9۰-۹]", index) is None,
+      "index.html: hardcoded version number found (must come from version.js)")
+pyproject = read("telegram-bot/pyproject.toml")
+bot_init = read("telegram-bot/bot/__init__.py")
+check('version = "2.2.0"' in pyproject,
+      "telegram-bot/pyproject.toml: version must be 2.2.0")
+check('__version__ = "2.2.0"' in bot_init,
+      "telegram-bot/bot/__init__.py: __version__ must be 2.2.0")
+
+# ---- weather widget (Tabriz-only, Open-Meteo) ------------------------------
+weatherjs = read("weather.js")
+check("api.open-meteo.com/v1/forecast" in weatherjs,
+      "weather.js: Open-Meteo forecast endpoint missing")
+check("latitude=38.0800" in weatherjs and "longitude=46.2919" in weatherjs,
+      "weather.js: fixed Tabriz coordinates missing")
+check("Asia%2FTehran" in weatherjs,
+      "weather.js: Asia/Tehran timezone parameter missing")
+check("forecast_days=3" in weatherjs,
+      "weather.js: three-day forecast parameter missing")
+check("timemetro-weather-v1" in weatherjs,
+      "weather.js: versioned cache key missing")
+check('id="timemetro-weather"' in index,
+      "index.html: weather widget mount missing")
+check('src="/weather.js"' in index,
+      "index.html: weather.js script missing")
+
 # ---- theme invariants -----------------------------------------------------
 check('data-theme-switcher' in index, "index.html: theme switcher mount missing")
+check('data-theme-switcher' in changelog, "changelog.html: theme switcher mount missing")
 for name, txt in (("index.html", index), ("privacy.html", privacy),
-                  ("terms.html", terms), ("404.html", page404)):
+                  ("terms.html", terms), ("changelog.html", changelog),
+                  ("404.html", page404)):
     if not txt:
         continue
     check("timemetro-theme" in txt, f"{name}: FOUC script / storage key missing")
