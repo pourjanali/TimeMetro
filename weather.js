@@ -26,12 +26,12 @@
      line shows the retrieval time + relative age); with no valid data the
      widget stays hidden (no raw errors, no fabricated numbers). The main
      metro schedule is completely independent of this module.
-   • Presentation (UX refinement): three sections — current conditions hero
-     (دمای فعلی / دمای محسوس / بیشترین–کمترین), a compact details grid
-     (رطوبت، سرعت باد، جهت باد، احتمال بارش) and a 3-day forecast with
-     natural Persian descriptions. Values are rounded integers for display
-     (presentation only — no data is fabricated; unavailable values are
-     omitted or dashed, never zero-filled).
+   • Presentation (UX refinement): minimal two-section card — current
+     conditions hero (دمای فعلی / دمای محسوس / بیشترین–کمترین) plus a
+     compact details grid (رطوبت، سرعت باد، جهت باد، احتمال بارش).
+     Values are rounded integers for display (presentation only — no data
+     is fabricated; unavailable values are omitted or dashed, never
+     zero-filled).
    • Config hook (tests only): window.TIMEMETRO_WEATHER_CONFIG may override
      timeoutMs / backoffMs / ttlMs; nobody sets it in production.
    ========================================================================== */
@@ -98,13 +98,11 @@
             tomorrow: 'فردا',
             dayAfter: 'پس‌فردا',
             detailsTitle: 'جزئیات هوا',
-            forecastTitle: 'پیش‌بینی سه‌روزه',
             updated: 'آخرین به‌روزرسانی',
             minutesAgo: 'دقیقه پیش',
             hoursAgo: 'ساعت پیش',
             justNow: 'همین حالا',
             unknown: 'نامشخص',
-            disclaimer: 'این اطلاعات پیش‌بینی است و ممکن است با شرایط واقعی اختلاف داشته باشد.',
             attribution: 'داده‌های آب‌وهوا:'
         }
     };
@@ -464,22 +462,6 @@
         return '';
     }
 
-    function forecastHtml(dy) {
-        var names = [t.today, t.tomorrow, t.dayAfter];
-        var count = Math.min(3, dy.time.length);
-        var out = '';
-        for (var i = 0; i < count; i++) {
-            var cond = describe(typeof dy.weather_code[i] === 'number' ? dy.weather_code[i] : -1, 1);
-            out += '<div class="tmw-day">' +
-                '<p class="tmw-day-name">' + esc(names[i]) + '</p>' +
-                iconHtml(cond.icon) +
-                '<p class="tmw-day-desc">' + esc(cond.label) + '</p>' +
-                '<p class="tmw-day-t">' + fmtDegShort(dy.temperature_2m_max[i]) + ' / ' +
-                fmtDegShort(dy.temperature_2m_min[i]) + '</p></div>';
-        }
-        return '<div class="tmw-forecast">' + out + '</div>';
-    }
-
     function render(entry) {
         if (!mount) return;
         var d = entry.data;
@@ -518,14 +500,9 @@
         html += detail('umbrella', t.precipProb, pct(dy.precipitation_probability_max[0]));
         html += '</div>';
 
-        /* C) Forecast — visually separated from current conditions */
-        html += '<p class="tmw-sub">' + esc(t.forecastTitle) + '</p>';
-        html += forecastHtml(dy);
-
-        /* Provider attribution + model-data disclaimer */
+        /* Provider attribution (CC BY 4.0) */
         html += '<p class="tmw-foot">' + esc(t.attribution) +
-            ' <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>' +
-            '<span class="tmw-foot-sep" aria-hidden="true">·</span>' + esc(t.disclaimer) + '</p>';
+            ' <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>';
 
         html += '</div>';
 
