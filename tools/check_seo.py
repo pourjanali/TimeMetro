@@ -137,6 +137,23 @@ check('version = "2.2.0"' in pyproject,
 check('__version__ = "2.2.0"' in bot_init,
       "telegram-bot/bot/__init__.py: __version__ must be 2.2.0")
 
+# ---- weather widget (Tabriz-only, Open-Meteo) ------------------------------
+weatherjs = read("weather.js")
+check("api.open-meteo.com/v1/forecast" in weatherjs,
+      "weather.js: Open-Meteo forecast endpoint missing")
+check("latitude=38.0800" in weatherjs and "longitude=46.2919" in weatherjs,
+      "weather.js: fixed Tabriz coordinates missing")
+check("Asia%2FTehran" in weatherjs,
+      "weather.js: Asia/Tehran timezone parameter missing")
+check("forecast_days=3" in weatherjs,
+      "weather.js: three-day forecast parameter missing")
+check("timemetro-weather-v1" in weatherjs,
+      "weather.js: versioned cache key missing")
+check('id="timemetro-weather"' in index,
+      "index.html: weather widget mount missing")
+check('src="/weather.js"' in index,
+      "index.html: weather.js script missing")
+
 # ---- theme invariants -----------------------------------------------------
 check('data-theme-switcher' in index, "index.html: theme switcher mount missing")
 check('data-theme-switcher' in changelog, "changelog.html: theme switcher mount missing")

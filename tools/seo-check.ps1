@@ -160,6 +160,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $Root 'app.js') -PathType Leaf)) {
     Add-CheckError 'Missing legacy app.js compatibility file.'
 }
 
+if (-not (Test-Path -LiteralPath (Join-Path $Root 'weather.js') -PathType Leaf)) {
+    Add-CheckError 'Missing weather widget script (weather.js).'
+}
+if (-not [regex]::IsMatch($html, 'id="timemetro-weather"')) {
+    Add-CheckError 'index.html must mount the weather widget (id="timemetro-weather").'
+}
+
 if ([regex]::IsMatch($html, '(?is)<a\b[^>]*\bhref\s*=\s*["'']#["'']')) {
     Add-CheckError 'No anchor should use href="#" as a dead link.'
 }
