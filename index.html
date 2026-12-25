@@ -112,35 +112,42 @@
     <!-- TimeMetro weather widget (Tabriz · Open-Meteo; markup injected by /weather.js) -->
     <style>
         #timemetro-weather { margin-top: 2.5rem; }
-        .tmw-card { background: var(--c-surface-30); border: 1px solid var(--c-border); border-radius: 1rem; padding: 1.25rem 1.5rem; }
-        .tmw-updated { margin: 0 0 .5rem; font-size: .75rem; color: var(--c-text-muted); }
-        .tmw-head { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
-        .tmw-icon { width: 52px; height: 52px; flex-shrink: 0; }
-        .tmw-icon svg, .tmw-day svg { width: 100%; height: 100%; display: block; }
+        .tmw-card { background: var(--c-surface-30); border: 1px solid var(--c-border); border-radius: 1rem; padding: 1rem clamp(1rem, 3vw, 1.5rem) .9rem; }
+        .tmw-updated { margin: 0; font-size: .72rem; color: var(--c-text-muted); }
+        .tmw-hero { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .65rem; }
+        .tmw-icon { width: 62px; height: 62px; flex-shrink: 0; }
+        .tmw-icon svg, .tmw-day svg, .tmw-dlabel svg { width: 100%; height: 100%; display: block; }
         .tmw-sun { color: var(--c-warning); }
         .tmw-moon { color: var(--c-text-secondary); }
         .tmw-cloud { color: var(--c-text-muted); }
         .tmw-rain { color: var(--c-info); }
         .tmw-thunder { color: var(--c-orange); }
         .tmw-cityblock { min-width: 0; }
-        .tmw-city { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--c-text); }
-        .tmw-cond { margin: .15rem 0 0; font-size: .875rem; color: var(--c-text-secondary); }
+        .tmw-city { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--c-text); }
+        .tmw-cond { margin: .2rem 0 0; font-size: .9rem; color: var(--c-text-secondary); }
+        .tmw-range { margin: .4rem 0 0; font-size: .8rem; font-weight: 600; color: var(--c-text-2); }
+        .tmw-range span { white-space: nowrap; }
+        .tmw-sep { margin-inline: .45rem; color: var(--c-text-3); font-weight: 400; }
         .tmw-now { margin-inline-start: auto; text-align: end; }
-        .tmw-temp { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--c-text); }
-        .tmw-feels { margin: .15rem 0 0; font-size: .8rem; color: var(--c-text-muted); }
-        .tmw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--c-border-2); }
-        .tmw-item { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .8125rem; }
-        .tmw-k { color: var(--c-text-muted); }
-        .tmw-v { color: var(--c-text); font-weight: 600; white-space: nowrap; }
-        .tmw-arrow { display: inline-block; width: .95em; height: .95em; vertical-align: -.12em; }
-        .tmw-forecast { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: 1rem; }
-        .tmw-day { background: var(--c-surface-2-50); border: 1px solid var(--c-border); border-radius: .75rem; padding: .6rem .4rem .7rem; text-align: center; }
-        .tmw-day svg { width: 30px; height: 30px; margin: .25rem auto; }
-        .tmw-day-name { margin: 0; font-size: .78rem; font-weight: 600; color: var(--c-text-secondary); }
-        .tmw-day-t { margin: .2rem 0 0; font-size: .8rem; font-weight: 600; color: var(--c-text); }
-        .tmw-credit { margin: .9rem 0 0; font-size: .7rem; color: var(--c-text-3); }
-        .tmw-credit a { color: var(--c-text-3); text-decoration: underline; text-underline-offset: 2px; }
-        .tmw-credit a:hover { color: var(--c-info); }
+        .tmw-temp { margin: 0; font-size: 2.5rem; font-weight: 800; line-height: 1.05; color: var(--c-text); }
+        .tmw-feels { margin: .3rem 0 0; font-size: .78rem; color: var(--c-text-muted); }
+        .tmw-sub { margin: 1.05rem 0 .45rem; font-size: .72rem; font-weight: 600; color: var(--c-text-3); }
+        .tmw-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .45rem .55rem; }
+        .tmw-detail { background: var(--c-surface-2-50); border: 1px solid var(--c-border); border-radius: .65rem; padding: .5rem .65rem .55rem; }
+        .tmw-dlabel { display: flex; align-items: center; gap: .35rem; font-size: .7rem; color: var(--c-text-3); }
+        .tmw-dlabel svg { width: .95em; height: .95em; flex-shrink: 0; }
+        .tmw-dvalue { display: block; margin-top: .15rem; font-size: .875rem; font-weight: 700; color: var(--c-text); }
+        .tmw-arrow { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; }
+        .tmw-forecast { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+        .tmw-day { background: var(--c-surface-2-50); border: 1px solid var(--c-border); border-radius: .75rem; padding: .55rem .35rem .6rem; text-align: center; }
+        .tmw-day svg { width: 28px; height: 28px; margin: .25rem auto; }
+        .tmw-day-name { margin: 0; font-size: .76rem; font-weight: 700; color: var(--c-text-secondary); }
+        .tmw-day-desc { margin: .05rem 0 0; font-size: .66rem; color: var(--c-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tmw-day-t { margin: .3rem 0 0; font-size: .8rem; font-weight: 700; color: var(--c-text); }
+        .tmw-foot { margin: .85rem 0 0; font-size: .68rem; color: var(--c-text-3); line-height: 1.9; }
+        .tmw-foot a { color: var(--c-text-3); text-decoration: underline; text-underline-offset: 2px; }
+        .tmw-foot a:hover { color: var(--c-info); }
+        .tmw-foot-sep { margin-inline: .35rem; }
         @media (prefers-reduced-motion: no-preference) {
             #timemetro-weather:not([hidden]) .tmw-card { animation: tmw-fade-in 360ms ease both; }
             @keyframes tmw-fade-in {

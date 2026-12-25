@@ -160,6 +160,19 @@ check('id="timemetro-weather"' in index,
       "index.html: weather widget mount missing")
 check('src="/weather.js"' in index,
       "index.html: weather.js script missing")
+# Persian UX terminology baseline (audit locks)
+check("دمای محسوس" in weatherjs,
+      "weather.js: 'دمای محسوس' label missing")
+check("دمای فعلی" in weatherjs,
+      "weather.js: 'دمای فعلی' label missing")
+check("سرعت باد" in weatherjs and "جهت باد" in weatherjs,
+      "weather.js: wind speed/direction must be separate labeled metrics")
+check("احساس می‌شود" not in weatherjs,
+      "weather.js: awkward 'احساس می‌شود' label must not return")
+check("آخرین به‌روزرسانی" in weatherjs,
+      "weather.js: natural freshness label missing")
+check("open-meteo.com" in weatherjs,
+      "weather.js: Open-Meteo attribution link missing")
 
 # ---- theme invariants -----------------------------------------------------
 check('data-theme-switcher' in index, "index.html: theme switcher mount missing")

@@ -22,10 +22,16 @@
      throttled to once per 60s, up to 2 retries with exponential backoff for
      transient failures only (network error, timeout, HTTP 5xx).
      HTTP 429 is NOT retried (provider rate limit — retrying makes it worse).
-   • Failure UX: with valid cached data it stays visible (a subtle "updated X
-     ago" note appears when data is stale); with no valid data the widget
-     stays hidden (no raw errors, no fabricated numbers). The main metro
-     schedule is completely independent of this module.
+   • Failure UX: with valid cached data it stays visible (the last-updated
+     line shows the retrieval time + relative age); with no valid data the
+     widget stays hidden (no raw errors, no fabricated numbers). The main
+     metro schedule is completely independent of this module.
+   • Presentation (UX refinement): three sections — current conditions hero
+     (دمای فعلی / دمای محسوس / بیشترین–کمترین), a compact details grid
+     (رطوبت، سرعت باد، جهت باد، احتمال بارش) and a 3-day forecast with
+     natural Persian descriptions. Values are rounded integers for display
+     (presentation only — no data is fabricated; unavailable values are
+     omitted or dashed, never zero-filled).
    • Config hook (tests only): window.TIMEMETRO_WEATHER_CONFIG may override
      timeoutMs / backoffMs / ttlMs; nobody sets it in production.
    ========================================================================== */
@@ -74,25 +80,31 @@
     var STRINGS = {
         fa: {
             city: 'تبریز',
-            feels: 'احساس می‌شود',
-            todayRange: 'بیشینه / کمینه امروز',
+            currentTemp: 'دمای فعلی',
+            feels: 'دمای محسوس',
+            highShort: 'بیشترین',
+            lowShort: 'کمترین',
             humidity: 'رطوبت',
-            wind: 'باد',
-            kmh: 'کیلومتر/ساعت',
+            windSpeed: 'سرعت باد',
+            windDir: 'جهت باد',
             precipProb: 'احتمال بارش',
-            sun: 'طلوع / غروب',
-            precipNow: 'بارش',
+            degUnit: 'درجه',
+            kmh: 'کیلومتر بر ساعت',
+            precipNow: 'میزان بارش',
             snowNow: 'برف تازه',
             mm: 'میلی‌متر',
             cm: 'سانتی‌متر',
             today: 'امروز',
             tomorrow: 'فردا',
             dayAfter: 'پس‌فردا',
-            updated: 'به‌روزرسانی',
+            detailsTitle: 'جزئیات هوا',
+            forecastTitle: 'پیش‌بینی سه‌روزه',
+            updated: 'آخرین به‌روزرسانی',
             minutesAgo: 'دقیقه پیش',
             hoursAgo: 'ساعت پیش',
             justNow: 'همین حالا',
             unknown: 'نامشخص',
+            disclaimer: 'این اطلاعات پیش‌بینی است و ممکن است با شرایط واقعی اختلاف داشته باشد.',
             attribution: 'داده‌های آب‌وهوا:'
         }
     };
@@ -100,37 +112,37 @@
     try { lang = (document.documentElement.getAttribute('lang') || 'fa').slice(0, 2); } catch (e) { /* default */ }
     var t = STRINGS[lang] || STRINGS.fa;
 
-    /* ---------------- WMO weather code mapping ---------------- */
+    /* ---------------- WMO weather code mapping (natural Persian) ---------- */
 
     var WMO = {
-        0:  { label: 'آسمان صاف', icon: 'sun' },
+        0:  { label: 'صاف', icon: 'sun' },
         1:  { label: 'عمدتاً صاف', icon: 'sun-cloud' },
-        2:  { label: 'پاره‌ای ابری', icon: 'sun-cloud' },
+        2:  { label: 'کمی ابری', icon: 'sun-cloud' },
         3:  { label: 'ابری', icon: 'cloud' },
-        45: { label: 'مه', icon: 'fog' },
+        45: { label: 'مه‌آلود', icon: 'fog' },
         48: { label: 'مه یخ‌زده', icon: 'fog' },
-        51: { label: 'ریزمبارش سبک', icon: 'drizzle' },
-        53: { label: 'ریزمبارش', icon: 'drizzle' },
-        55: { label: 'ریزمبارش شدید', icon: 'drizzle' },
-        56: { label: 'ریزمبارش یخ‌زده', icon: 'freezing' },
-        57: { label: 'ریزمبارش یخ‌زده شدید', icon: 'freezing' },
+        51: { label: 'نم‌نم باران', icon: 'drizzle' },
+        53: { label: 'نم‌نم باران', icon: 'drizzle' },
+        55: { label: 'نم‌نم باران شدید', icon: 'drizzle' },
+        56: { label: 'نم‌نم باران یخ‌زده', icon: 'freezing' },
+        57: { label: 'نم‌نم باران یخ‌زده شدید', icon: 'freezing' },
         61: { label: 'باران سبک', icon: 'rain' },
-        63: { label: 'باران', icon: 'rain' },
+        63: { label: 'بارانی', icon: 'rain' },
         65: { label: 'باران شدید', icon: 'rain' },
         66: { label: 'باران یخ‌زده', icon: 'freezing' },
         67: { label: 'باران یخ‌زده شدید', icon: 'freezing' },
-        71: { label: 'بارش برف سبک', icon: 'snow' },
-        73: { label: 'بارش برف', icon: 'snow' },
-        75: { label: 'بارش برف شدید', icon: 'snow' },
-        77: { label: 'دانه‌های برف', icon: 'snow' },
+        71: { label: 'برف سبک', icon: 'snow' },
+        73: { label: 'برفی', icon: 'snow' },
+        75: { label: 'برف شدید', icon: 'snow' },
+        77: { label: 'برف دانه‌ای', icon: 'snow' },
         80: { label: 'رگبار باران سبک', icon: 'showers' },
         81: { label: 'رگبار باران', icon: 'showers' },
         82: { label: 'رگبار باران شدید', icon: 'showers' },
         85: { label: 'رگبار برف سبک', icon: 'snow' },
         86: { label: 'رگبار برف شدید', icon: 'snow' },
-        95: { label: 'رعد و برق', icon: 'thunder' },
-        96: { label: 'رعد و برق با تگرگ', icon: 'thunder-hail' },
-        99: { label: 'رعد و برق با تگرگ شدید', icon: 'thunder-hail' }
+        95: { label: 'رعدوبرق', icon: 'thunder' },
+        96: { label: 'رعدوبرق با تگرگ', icon: 'thunder-hail' },
+        99: { label: 'رعدوبرق شدید با تگرگ', icon: 'thunder-hail' }
     };
 
     function describe(code, isDay) {
@@ -168,6 +180,14 @@
         unknown: svg('<g transform="translate(1.7 -1.4) scale(.92)"><path d="' + CLOUD_PATH + '"/></g><path d="M10.3 17.6c0-1.4.9-1.9 1.7-2.3.8-.4 1.4-.8 1.4-1.7 0-1-.8-1.7-1.9-1.7-.9 0-1.6.4-1.9 1.1"/><circle cx="11.9" cy="20.4" r=".9" fill="currentColor" stroke="none"/>')
     };
 
+    /* Small metric icons for the details grid (droplet / wind / navigation / umbrella) */
+    var MICONS = {
+        drop: svg('<path d="M12 3.6s5.9 6.1 5.9 10.1a5.9 5.9 0 1 1-11.8 0C6.1 9.7 12 3.6 12 3.6z"/>'),
+        wind: svg('<path d="M9.59 4.59A2 2 0 1 1 11 8H3"/><path d="M12.59 19.41A2 2 0 1 0 14 16H3"/><path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H3"/>'),
+        nav: svg('<path d="M12 2.8l6.2 17.2-6.2-3.6L5.8 20z"/>'),
+        umbrella: svg('<path d="M12 3a8.5 8.5 0 0 1 8.5 8.5h-17A8.5 8.5 0 0 1 12 3z"/><path d="M12 11.5v6.3a2.3 2.3 0 0 1-4.6 0"/>')
+    };
+
     var ICON_COLOR = {
         sun: 'tmw-sun', 'sun-cloud': 'tmw-sun',
         moon: 'tmw-moon', 'moon-cloud': 'tmw-moon',
@@ -190,19 +210,20 @@
             .replace(/-/g, '−');
     }
 
+    /* Decimal, for metric values that genuinely need it (wind speed, amount) */
     function fmtNum(v, decimals) {
         var n = Number(v);
         var s = decimals === 0 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1);
         return faStr(s);
     }
 
-    function fmtTemp(v) {
-        return fmtNum(v, 1) + '°';
+    /* Integer degrees — the readable convention for hero/feels/range values */
+    function fmtDeg(v) {
+        return faStr(String(Math.round(Number(v)))) + ' ' + t.degUnit;
     }
 
-    function fmtTime(iso) {
-        if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) return '—';
-        return faStr(iso.slice(11, 16));
+    function fmtDegShort(v) {
+        return faStr(String(Math.round(Number(v)))) + '°';
     }
 
     function pct(v) {
@@ -227,6 +248,28 @@
         if (m < 1) return t.justNow;
         if (m < 60) return faStr(String(m)) + ' ' + t.minutesAgo;
         return faStr(String(Math.round(m / 60))) + ' ' + t.hoursAgo;
+    }
+
+    /* Retrieval time rendered in Tehran local time (fa digits); null if Intl
+       is unavailable — callers then fall back to the relative age. */
+    function tehranClock(ms) {
+        try {
+            return new Intl.DateTimeFormat('fa-IR', {
+                timeZone: 'Asia/Tehran',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+            }).format(new Date(ms));
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function updatedLine(entry) {
+        var clock = tehranClock(entry.fetchedAt);
+        if (clock) {
+            return t.updated + ': ' + clock +
+                (entry.stale ? ' (' + relativeAge(Date.now() - entry.fetchedAt) + ')' : '');
+        }
+        return t.updated + ': ' + relativeAge(Date.now() - entry.fetchedAt);
     }
 
     function esc(s) {
@@ -402,12 +445,13 @@
 
     var mount = null;
 
-    function item(k, v) {
-        return '<div class="tmw-item"><span class="tmw-k">' + esc(k) + '</span><span class="tmw-v">' + v + '</span></div>';
-    }
-
     function iconHtml(name) {
         return '<span class="' + (ICON_COLOR[name] || 'tmw-cloud') + '">' + (ICONS[name] || ICONS.unknown) + '</span>';
+    }
+
+    function detail(iconKey, label, valueHtml) {
+        return '<div class="tmw-detail"><span class="tmw-dlabel">' + MICONS[iconKey] +
+            '<span>' + esc(label) + '</span></span><span class="tmw-dvalue">' + valueHtml + '</span></div>';
     }
 
     function precipNote(c) {
@@ -429,8 +473,9 @@
             out += '<div class="tmw-day">' +
                 '<p class="tmw-day-name">' + esc(names[i]) + '</p>' +
                 iconHtml(cond.icon) +
-                '<p class="tmw-day-t">' + fmtTemp(dy.temperature_2m_max[i]) + ' / ' +
-                fmtTemp(dy.temperature_2m_min[i]) + '</p></div>';
+                '<p class="tmw-day-desc">' + esc(cond.label) + '</p>' +
+                '<p class="tmw-day-t">' + fmtDegShort(dy.temperature_2m_max[i]) + ' / ' +
+                fmtDegShort(dy.temperature_2m_min[i]) + '</p></div>';
         }
         return '<div class="tmw-forecast">' + out + '</div>';
     }
@@ -444,31 +489,44 @@
         var note = precipNote(c);
 
         var html = '<div class="tmw-card">';
-        if (entry.stale) {
-            html += '<p class="tmw-updated">' + esc(t.updated) + ': ' + esc(relativeAge(Date.now() - entry.fetchedAt)) + '</p>';
-        }
-        html += '<div class="tmw-head">' +
-            '<div class="tmw-icon">' + iconHtml(cond.icon) + '</div>' +
-            '<div class="tmw-cityblock"><h3 class="tmw-city">' + esc(t.city) + '</h3>' +
-            '<p class="tmw-cond">' + esc(cond.label) + (note ? ' · ' + esc(note) : '') + '</p></div>' +
-            '<div class="tmw-now"><p class="tmw-temp" aria-label="' + esc(t.city) + ' ' + esc(cond.label) + '">' +
-            fmtTemp(c.temperature_2m) + '</p>' +
-            '<p class="tmw-feels">' + esc(t.feels) + ' ' + fmtTemp(c.apparent_temperature) + '</p></div>' +
-            '</div>';
 
-        html += '<div class="tmw-grid">';
-        html += item(t.todayRange, fmtTemp(dy.temperature_2m_max[0]) + ' / ' + fmtTemp(dy.temperature_2m_min[0]));
-        html += item(t.humidity, fmtNum(c.relative_humidity_2m, 0) + '٪');
-        html += '<div class="tmw-item"><span class="tmw-k">' + esc(t.wind) + '</span><span class="tmw-v">' +
-            windArrow(c.wind_direction_10m) + fmtNum(c.wind_speed_10m, 1) + ' ' + esc(t.kmh) +
-            '، ' + esc(compass(c.wind_direction_10m)) + '</span></div>';
-        html += item(t.precipProb, pct(dy.precipitation_probability_max[0]));
-        html += item(t.sun, fmtTime(dy.sunrise[0]) + ' / ' + fmtTime(dy.sunset[0]));
+        html += '<p class="tmw-updated">' + esc(updatedLine(entry)) + '</p>';
+
+        /* A) Current conditions — the primary, visually dominant section */
+        html += '<div class="tmw-hero">';
+        html += '<div class="tmw-icon">' + iconHtml(cond.icon) + '</div>';
+        html += '<div class="tmw-cityblock">' +
+            '<h3 class="tmw-city">' + esc(t.city) + '</h3>' +
+            '<p class="tmw-cond">' + esc(cond.label) + (note ? ' · ' + esc(note) : '') + '</p>' +
+            '<p class="tmw-range">' +
+            '<span>' + esc(t.highShort) + ': ' + fmtDegShort(dy.temperature_2m_max[0]) + '</span>' +
+            '<span class="tmw-sep" aria-hidden="true">|</span>' +
+            '<span>' + esc(t.lowShort) + ': ' + fmtDegShort(dy.temperature_2m_min[0]) + '</span>' +
+            '</p></div>';
+        html += '<div class="tmw-now">' +
+            '<p class="tmw-temp" aria-label="' + esc(t.currentTemp + ' ' + t.city + ': ' + fmtDeg(c.temperature_2m)) + '">' +
+            fmtDeg(c.temperature_2m) + '</p>' +
+            '<p class="tmw-feels">' + esc(t.feels) + ': ' + fmtDeg(c.apparent_temperature) + '</p></div>';
         html += '</div>';
 
+        /* B) Details — compact secondary metrics, each with label + unit */
+        html += '<p class="tmw-sub">' + esc(t.detailsTitle) + '</p>';
+        html += '<div class="tmw-details">';
+        html += detail('drop', t.humidity, fmtNum(c.relative_humidity_2m, 0) + '٪');
+        html += detail('wind', t.windSpeed, fmtNum(c.wind_speed_10m, 1) + ' ' + esc(t.kmh));
+        html += detail('nav', t.windDir, windArrow(c.wind_direction_10m) + ' ' + esc(compass(c.wind_direction_10m)));
+        html += detail('umbrella', t.precipProb, pct(dy.precipitation_probability_max[0]));
+        html += '</div>';
+
+        /* C) Forecast — visually separated from current conditions */
+        html += '<p class="tmw-sub">' + esc(t.forecastTitle) + '</p>';
         html += forecastHtml(dy);
-        html += '<p class="tmw-credit">' + esc(t.attribution) +
-            ' <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>';
+
+        /* Provider attribution + model-data disclaimer */
+        html += '<p class="tmw-foot">' + esc(t.attribution) +
+            ' <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>' +
+            '<span class="tmw-foot-sep" aria-hidden="true">·</span>' + esc(t.disclaimer) + '</p>';
+
         html += '</div>';
 
         mount.hidden = false;
