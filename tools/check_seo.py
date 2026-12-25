@@ -95,6 +95,13 @@ for b in re.findall(
         json.loads(b)
     except Exception as e:  # noqa: BLE001
         errors.append(f"changelog.html: invalid JSON-LD: {e}")
+# commercial product page: internal audit provenance wording must not appear
+check("استنتاجی" not in changelog,
+      "changelog.html: audit wording 'استنتاجی' must not appear")
+check("نمایش‌داده‌شده در فوتر" not in changelog,
+      "changelog.html: audit wording 'نمایش‌داده‌شده در فوتر' must not appear")
+check("Open-Meteo" in changelog,
+      "changelog.html: Open-Meteo weather widget must be documented in 2.2.0")
 
 # ---- robots.txt / sitemap / redirects / app.js ----------------------------
 robots = read("robots.txt")

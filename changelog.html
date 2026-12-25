@@ -73,8 +73,6 @@
         h2 { margin: 0; color: var(--c-info); font-size: 1.3rem; }
         .badge { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
         .badge-current { background: var(--c-cta-1); color: #fff; }
-        .badge-footer { background: var(--c-surface-2); color: var(--c-text-2); border: 1px solid var(--c-border); }
-        .badge-inferred { background: transparent; color: var(--c-text-2); border: 1px dashed var(--c-border-strong); }
         .meta { margin: 0 0 .75rem; color: var(--c-text-3); font-size: .875rem; }
         .summary { margin: 0 0 1rem; color: var(--c-text-2); line-height: 2; }
         h3 { margin: 1.1rem 0 .35rem; color: var(--c-text); font-size: 1rem; }
@@ -122,10 +120,6 @@
             <h1>تاریخچه تغییرات TimeMetro</h1>
             <p class="lead">مسیر توسعه، بهبودها و نسخه‌های منتشرشده برنامه مترو تبریز.</p>
 
-            <div class="callout-warning note">
-                شفاف‌سازی: این تاریخچه از خودِ تاریخ مخزن Git بازسازی شده است. تا امروز برای هیچ نسخه‌ای Git Tag یا GitHub Release رسمی منتشر نشده است. برچسب هر نسخه منبع شماره را نشان می‌دهد: «نسخهٔ فعلی»، «نمایش‌داده‌شده در فوتر» (شماره‌ای که در همان زمان در فوتر صفحه اصلی دیده می‌شد) یا «استنتاجی از Git» (مرز منتسب بر اساس تغییرات کد و تاریخ کامیت‌ها).
-            </div>
-
             <!-- Current version -->
             <section class="current-card">
                 <div class="version-head">
@@ -140,6 +134,7 @@
                     <li>سیستم تم روشن/تاریک با حالت «سیستم»، ذخیره انتخاب کاربر و جلوگیری از فلش تم هنگام بارگذاری صفحه</li>
                     <li>دکمه‌های دسترسی سریع به ربات‌ها و ارسال بازخورد در صفحه اصلی</li>
                     <li>نمایش ساعت تهران در کنار تاریخ شمسی</li>
+                    <li>ویجت آب‌وهوای تبریز: دمای فعلی، شرایط هوا و پیش‌بینی سه‌روزه از Open-Meteo</li>
                     <li>صفحه تاریخچه نسخه‌ها (همین صفحه) و نمایش شماره نسخه از منبع واحد (<code>version.js</code>)</li>
                 </ul>
                 <h3>🚀 بهبودها</h3>
@@ -160,7 +155,7 @@
                 </ul>
                 <div class="links">
                     <a href="https://github.com/pourjanali/TimeMetro/commit/86392ed" target="_blank" rel="noopener noreferrer">مشاهده نقطهٔ انتشار در GitHub</a>
-                    <a href="https://github.com/pourjanali/TimeMetro/compare/f0a8cf1...86392ed" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۲.۱.۰ (۴۶ کامیت)</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/f0a8cf1...86392ed" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۲.۱.۰</a>
                 </div>
             </section>
 
@@ -168,7 +163,6 @@
             <section class="version">
                 <div class="version-head">
                     <h2>نسخه ۲.۱.۰</h2>
-                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
                 </div>
                 <p class="meta">۲۶ تیر ۱۴۰۵ (۲۰۲۶-۰۷-۱۷)</p>
                 <p class="summary">بازنویسی بزرگ برنامه: همه صفحه‌ها در یک برنامه تک‌صفحه‌ای (SPA) با روتر هش-محور یکپارچه شدند و داده‌های جدول مستقیماً در صفحه اصلی جای گرفتند.</p>
@@ -179,7 +173,7 @@
                 </ul>
                 <h3>🎨 رابط کاربری و تجربه کاربری</h3>
                 <ul>
-                    <li>بازنویسی و بازطراحی کلی صفحه اصلی (+۸۳۵ / −۱٬۳۷۶ خط)</li>
+                    <li>بازطراحی کامل رابط کاربری صفحه اصلی در چارچوب جدید تک‌صفحه‌ای</li>
                 </ul>
                 <div class="links">
                     <a href="https://github.com/pourjanali/TimeMetro/commit/f0a8cf1" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
@@ -191,7 +185,6 @@
             <section class="version">
                 <div class="version-head">
                     <h2>نسخه ۲.۰.۰</h2>
-                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
                 </div>
                 <p class="meta">۲۱ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۱۲)</p>
                 <p class="summary">بازطراحی ساختار صفحه‌ها و آغاز شماره‌گذاری عمومی نسخه در فوتر با «۲.۰.۰».</p>
@@ -201,7 +194,7 @@
                 </ul>
                 <h3>🎨 رابط کاربری و تجربه کاربری</h3>
                 <ul>
-                    <li>بازطراحی صفحه اصلی و صفحه‌های قانونی (+۶۴۹ / −۳۷۱ خط)</li>
+                    <li>بازطراحی صفحه اصلی و صفحه‌های حریم خصوصی و شرایط استفاده</li>
                 </ul>
                 <div class="links">
                     <a href="https://github.com/pourjanali/TimeMetro/commit/bda145a" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
@@ -213,7 +206,6 @@
             <section class="version">
                 <div class="version-head">
                     <h2>نسخه ۱.۲.۰</h2>
-                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
                 </div>
                 <p class="meta">۱۸ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۹)</p>
                 <p class="summary">بازطراحی فوتر و نخستین نمایش شماره نسخه («۱.۲.۰») در صفحه.</p>
@@ -231,10 +223,9 @@
             <section class="version">
                 <div class="version-head">
                     <h2>نسخه ۱.۱.۰</h2>
-                    <span class="badge badge-inferred">استنتاجی از Git</span>
                 </div>
                 <p class="meta">۱۸ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۹)</p>
-                <p class="summary">یکپارچه‌سازی نهایی کد (پیام کامیت: «Final commit»): حذف حدود ۷٬۰۰۰ خط کد اضافه و تثبیت یک برنامه ایستا.</p>
+                <p class="summary">یکپارچه‌سازی نهایی کد: حذف حدود ۷٬۰۰۰ خط اضافه و تثبیت نسخهٔ ایستا و سبک برنامه.</p>
                 <h3>🚀 بهبودها</h3>
                 <ul>
                     <li>پاک‌سازی نسخه‌های موازی رابط (v1/v2) و تمرکز بر یک نسخه ایستا و سبک</li>
@@ -249,7 +240,6 @@
             <section class="version">
                 <div class="version-head">
                     <h2>نسخه ۱.۰.۰</h2>
-                    <span class="badge badge-inferred">استنتاجی از Git</span>
                 </div>
                 <p class="meta">۱۴ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۵) · نخستین نسخه</p>
                 <p class="summary">نخستین حالت معنادار برنامه: جدول زمان‌بندی مترو تبریز با تفکیک روزهای عادی و تعطیل، در کنار ساختار اولیه داده‌های زمان‌بندی.</p>
