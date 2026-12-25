@@ -43,6 +43,7 @@
   --c-warning: #B45309;
   --c-danger: #D42121;
   --c-info: #2563EB;
+  --c-info-strong: #2563EB;
   --c-purple: #9333EA;
   --c-orange: #C2410C;
 
@@ -106,6 +107,7 @@
   --c-warning: #FACC15;
   --c-danger: #F87171;
   --c-info: #60A5FA;
+  --c-info-strong: #93C5FD;
   --c-purple: #C084FC;
   --c-orange: #FB923C;
 
@@ -398,7 +400,7 @@ html[data-theme-mode="system"] .theme-toggle .icon-system {
 
 .theme-menu-item[aria-checked="true"] {
   background-color: var(--c-surface-2);
-  color: var(--c-info);
+  color: var(--c-info-strong);
   font-weight: 600;
 }
 

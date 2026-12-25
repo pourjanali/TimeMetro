@@ -26,18 +26,19 @@ def test_load():
     assert len(METRO.stations) == 18
     assert METRO.stations[0] == "ائل گؤلی" and METRO.stations[-1] == "نور"
     assert len(METRO.normal.timetable) == 57
-    assert len(METRO.holiday.timetable) == 49
+    assert len(METRO.holiday.timetable) == 50
     d1, d2 = METRO.normal.times_for_station(0)
     assert len(d1) == 57 and len(d2) == 57
     assert d1 == sorted(d1)
     assert all(len(t) == 8 and t[2] == ":" for t in d1)
-    print("✓ load: 18 stations, 57/49 rows, sorted times")
+    print("✓ load: 18 stations, 57/50 rows, sorted times")
 
 
 def test_fallback_embedded():
     m = load_metro_data(index_path=Path("/nonexistent/x.html"))
     assert m.stations == METRO.stations
     assert len(m.normal.timetable) == 57
+    assert len(m.holiday.timetable) == 50
     print("✓ fallback: embedded timetables.py works without index.html")
 
 
@@ -46,11 +47,12 @@ def test_fallback_embedded():
 # ---------------------------------------------------------------------------
 
 def test_day_type():
+    assert S.day_type_for(date(2026, 12, 3)) == "holiday"  # Thursday
     assert S.day_type_for(date(2026, 12, 4)) == "holiday"  # Friday
     assert S.day_type_for(date(2026, 12, 5)) == "normal"  # Saturday
     assert S.day_type_for(date(2026, 3, 21)) == "holiday"  # Nowruz 1 Farvardin
     assert S.day_type_for(date(2026, 2, 11)) == "holiday"  # 22 Bahman
-    print("✓ day_type: Friday, Nowruz, 22 Bahman")
+    print("✓ day_type: Thursday, Friday, Nowruz, 22 Bahman")
 
 
 def test_next_train():
