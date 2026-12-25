@@ -201,15 +201,21 @@
         return typeof v === 'number' && isFinite(v);
     }
 
-    /* Persian digits + Persian decimal separator. Every minus sign is
-       prefixed with RLM (U+200F, invisible strong-RTL mark) so the bidi
-       algorithm pins it to the RIGHT of the number in RTL text — without
-       it, U+2212 can drift to the visual left on some engines. */
+    /* Persian digits + Persian decimal separator. */
     function faStr(s) {
         return String(s)
             .replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; })
             .replace(/\./g, '٫')
-            .replace(/-/g, '\u200F\u2212');
+            .replace(/-/g, '\u2212');
+    }
+
+    /* Negative numeric tokens are wrapped in an LTR isolate (LRI…PDI,
+       U+2066/U+2069) so the bidi algorithm renders the minus on the LEFT of
+       the digits — «−۵°», exactly like Persian math notation — no matter
+       the RTL surrounding text. As a neutral character the minus would
+       otherwise snap to the right side («۵−») inside an RTL paragraph. */
+    function isolateNeg(s) {
+        return s.charAt(0) === '\u2212' ? '\u2066' + s + '\u2069' : s;
     }
 
     /* Decimal, for metric values that genuinely need it (wind speed, amount) */
@@ -219,13 +225,15 @@
         return faStr(s);
     }
 
-    /* Integer degrees — the readable convention for hero/feels/range values */
+    /* Integer degrees — the readable convention for hero/feels/range values.
+       Only the numeric token is isolated; the «درجه» word stays in the RTL
+       sentence flow. */
     function fmtDeg(v) {
-        return faStr(String(Math.round(Number(v)))) + ' ' + t.degUnit;
+        return isolateNeg(faStr(String(Math.round(Number(v))))) + ' ' + t.degUnit;
     }
 
     function fmtDegShort(v) {
-        return faStr(String(Math.round(Number(v)))) + '°';
+        return isolateNeg(faStr(String(Math.round(Number(v)))) + '°');
     }
 
     function pct(v) {
