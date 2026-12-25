@@ -201,11 +201,15 @@
         return typeof v === 'number' && isFinite(v);
     }
 
+    /* Persian digits + Persian decimal separator. Every minus sign is
+       prefixed with RLM (U+200F, invisible strong-RTL mark) so the bidi
+       algorithm pins it to the RIGHT of the number in RTL text — without
+       it, U+2212 can drift to the visual left on some engines. */
     function faStr(s) {
         return String(s)
             .replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; })
             .replace(/\./g, '٫')
-            .replace(/-/g, '−');
+            .replace(/-/g, '\u200F\u2212');
     }
 
     /* Decimal, for metric values that genuinely need it (wind speed, amount) */
