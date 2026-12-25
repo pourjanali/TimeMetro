@@ -2,9 +2,9 @@
 Schedule logic: day-type detection and next-train calculations.
 
 Day type:
-  - Friday and dates listed in holidays.json  -> holiday
-  - fixed Solar-Hijri public holidays          -> holiday
-  - otherwise                                  -> normal
+  - Thursday, Friday and dates in holidays.json -> holiday
+  - fixed Solar-Hijri public holidays           -> holiday
+  - otherwise                                   -> normal
 """
 
 from __future__ import annotations
@@ -60,8 +60,8 @@ def _load_extra_holidays() -> frozenset[date]:
 
 
 def is_holiday(day: date) -> bool:
-    """True if the given date is a holiday (Friday, fixed, or extra list)."""
-    if day.weekday() == 4:  # Friday
+    """True if the given date is a holiday (Thursday, Friday, fixed, or extra list)."""
+    if day.weekday() in (3, 4):  # Thursday, Friday
         return True
     if day in _load_extra_holidays():
         return True
