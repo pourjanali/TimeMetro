@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>تاریخچه نسخه‌های TimeMetro | تغییرات و به‌روزرسانی‌ها</title>
+    <meta name="description" content="تاریخچه کامل نسخه‌های TimeMetro؛ مشاهده امکانات جدید، بهبودها و رفع اشکالات برنامه زمان‌بندی مترو تبریز.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://timemetro.ir/changelog">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@100..900&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#111827">
+    <meta name="color-scheme" content="light dark">
+    <meta property="og:site_name" content="TimeMetro">
+    <meta property="og:title" content="تاریخچه نسخه‌های TimeMetro | تغییرات و به‌روزرسانی‌ها">
+    <meta property="og:description" content="تاریخچه کامل نسخه‌های TimeMetro؛ مشاهده امکانات جدید، بهبودها و رفع اشکالات برنامه زمان‌بندی مترو تبریز.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://timemetro.ir/changelog">
+    <meta property="og:locale" content="fa_IR">
+    <meta property="og:image" content="https://img.icons8.com/fluency/512/000000/subway.png">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:image:alt" content="نماد مترو تبریز">
+
+    <!-- Theme: resolve first paint BEFORE any CSS/content renders (FOUC guard). -->
+    <script>
+        (function () {
+            var theme = 'light', mode = 'system';
+            try {
+                var s = localStorage.getItem('timemetro-theme');
+                if (s === 'light' || s === 'dark' || s === 'system') mode = s;
+            } catch (e) { /* storage unavailable → light */ }
+            if (mode === 'light' || mode === 'dark') {
+                theme = mode;
+            } else {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                } catch (e) { /* undeterminable → light */ }
+            }
+            var r = document.documentElement;
+            r.setAttribute('data-theme', theme);
+            r.setAttribute('data-theme-mode', mode);
+            r.style.colorScheme = theme;
+            var c = document.querySelector('meta[name="color-scheme"]');
+            if (c) c.setAttribute('content', theme);
+            var h = document.querySelector('meta[name="theme-color"]');
+            if (h) h.setAttribute('content', theme === 'dark' ? '#111827' : '#F5F7FA');
+        })();
+    </script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
+    <script src="/version.js" defer></script>
+    <style>
+        html, body, button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: var(--c-bg); color: var(--c-text); font-family: 'Estedad', sans-serif; }
+        header { border-bottom: 1px solid var(--c-border); background: var(--c-header); }
+        header, main, footer { padding-inline: 1rem; }
+        header > div, main, footer > div { width: min(100%, 56rem); margin-inline: auto; }
+        header > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.25rem; }
+        .brand { color: var(--c-text); text-decoration: none; font-size: 1.2rem; font-weight: 700; }
+        .brand span { color: var(--c-brand-1); }
+        main { padding-block: 2rem 3rem; }
+        article { border: 1px solid var(--c-border); border-radius: 1rem; background: var(--c-surface-72); padding: clamp(1.25rem, 4vw, 2.5rem); box-shadow: var(--shadow-card); }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.25rem); color: var(--c-text); }
+        .lead { margin: 0 0 1.25rem; color: var(--c-text-2); line-height: 2; }
+        .note { margin: 0 0 2rem; padding: .9rem 1.1rem; border-radius: .75rem; font-size: .875rem; line-height: 1.9; }
+        .current-card { margin: 0 0 1.75rem; padding: 1.25rem clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--c-border); border-inline-start: 4px solid var(--c-cta-1); border-radius: .75rem; background: var(--c-surface-2-50); }
+        .version { border-top: 1px solid var(--c-border-2); padding-top: 1.5rem; margin-top: 1.5rem; }
+        .version-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .35rem; }
+        h2 { margin: 0; color: var(--c-info); font-size: 1.3rem; }
+        .badge { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+        .badge-current { background: var(--c-cta-1); color: #fff; }
+        .badge-footer { background: var(--c-surface-2); color: var(--c-text-2); border: 1px solid var(--c-border); }
+        .badge-inferred { background: transparent; color: var(--c-text-2); border: 1px dashed var(--c-border-strong); }
+        .meta { margin: 0 0 .75rem; color: var(--c-text-3); font-size: .875rem; }
+        .summary { margin: 0 0 1rem; color: var(--c-text-2); line-height: 2; }
+        h3 { margin: 1.1rem 0 .35rem; color: var(--c-text); font-size: 1rem; }
+        ul { margin: 0; padding-right: 1.25rem; }
+        p, li { color: var(--c-text-2); line-height: 2; }
+        li + li { margin-top: .25rem; }
+        a { color: var(--c-info); }
+        .links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: .875rem; }
+        .links a { color: var(--c-info); text-decoration: none; }
+        .links a:hover { text-decoration: underline; }
+        .back { display: inline-flex; margin-top: 2rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--c-cta-1); color: #fff; text-decoration: none; }
+        .back:hover { background: var(--c-cta-1-hover); }
+        footer { border-top: 1px solid var(--c-border); color: var(--c-text-3); font-size: .875rem; }
+        footer > div { padding-block: 1.25rem; }
+        @media (prefers-reduced-motion: no-preference) {
+            article { animation: timemetro-fade-in 400ms ease both; }
+            @keyframes timemetro-fade-in {
+                from { opacity: 0; transform: translateY(8px); }
+                to { opacity: 1; transform: none; }
+            }
+        }
+    </style>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "https://timemetro.ir/changelog#webpage",
+        "url": "https://timemetro.ir/changelog",
+        "name": "تاریخچه نسخه‌های TimeMetro | تغییرات و به‌روزرسانی‌ها",
+        "description": "تاریخچه کامل نسخه‌های TimeMetro؛ مشاهده امکانات جدید، بهبودها و رفع اشکالات برنامه زمان‌بندی مترو تبریز.",
+        "inLanguage": "fa-IR",
+        "isPartOf": { "@id": "https://timemetro.ir/#website" }
+    }
+    </script>
+</head>
+<body>
+    <header>
+        <div>
+            <a class="brand" href="/"><span>TimeMetro</span> | برنامه مترو تبریز</a>
+            <div data-theme-switcher></div>
+        </div>
+    </header>
+    <main>
+        <article>
+            <h1>تاریخچه تغییرات TimeMetro</h1>
+            <p class="lead">مسیر توسعه، بهبودها و نسخه‌های منتشرشده برنامه مترو تبریز.</p>
+
+            <div class="callout-warning note">
+                شفاف‌سازی: این تاریخچه از خودِ تاریخ مخزن Git بازسازی شده است. تا امروز برای هیچ نسخه‌ای Git Tag یا GitHub Release رسمی منتشر نشده است. برچسب هر نسخه منبع شماره را نشان می‌دهد: «نسخهٔ فعلی»، «نمایش‌داده‌شده در فوتر» (شماره‌ای که در همان زمان در فوتر صفحه اصلی دیده می‌شد) یا «استنتاجی از Git» (مرز منتسب بر اساس تغییرات کد و تاریخ کامیت‌ها).
+            </div>
+
+            <!-- Current version -->
+            <section class="current-card">
+                <div class="version-head">
+                    <h2>نسخه <span data-timemetro-version></span></h2>
+                    <span class="badge badge-current">نسخهٔ فعلی</span>
+                </div>
+                <p class="meta">۴ دی ۱۴۰۵ (۲۰۲۶-۱۲-۲۵)</p>
+                <p class="summary">بزرگ‌ترین به‌روزرسانی برنامه از تیر ۱۴۰۵: ربات‌های پیام‌رسان، سیستم تم روشن/تاریک، داده‌های جدید جدول زمان‌بندی و زیرساخت نسخه‌گذاری و تاریخچه تغییرات.</p>
+                <h3>✨ امکانات جدید</h3>
+                <ul>
+                    <li>ربات تلگرام و ربات بله؛ پرسش زمان قطار بعدی و دریافت جدول حرکت مستقیماً در پیام‌رسان</li>
+                    <li>سیستم تم روشن/تاریک با حالت «سیستم»، ذخیره انتخاب کاربر و جلوگیری از فلش تم هنگام بارگذاری صفحه</li>
+                    <li>دکمه‌های دسترسی سریع به ربات‌ها و ارسال بازخورد در صفحه اصلی</li>
+                    <li>نمایش ساعت تهران در کنار تاریخ شمسی</li>
+                    <li>صفحه تاریخچه نسخه‌ها (همین صفحه) و نمایش شماره نسخه از منبع واحد (<code>version.js</code>)</li>
+                </ul>
+                <h3>🚀 بهبودها</h3>
+                <ul>
+                    <li>به‌روزرسانی کامل داده‌های جدول زمان‌بندی برای دوره جدید (دی ۱۴۰۵)</li>
+                    <li>تشخیص خودکار پنجشنبه و روزهای تعطیل رسمی در ربات‌های پیام‌رسان</li>
+                </ul>
+                <h3>🐛 رفع اشکالات</h3>
+                <ul>
+                    <li>اصلاح ناسازگاری داده‌های CSV جدول حرکت</li>
+                    <li>رفع خطای ساخت Cloudflare Pages (پایبندی به محدودیت ۲۵ مگابایت حجم فایل)</li>
+                </ul>
+                <h3>🔍 SEO و زیرساخت</h3>
+                <ul>
+                    <li>بازنگری عنوان‌ها، توضیحات متا و داده‌های ساختاریافته (JSON-LD)</li>
+                    <li>استقرار فونت استعداد (Estedad) در سراسر سایت و هدرهای canonical مسیرهای قانونی</li>
+                    <li>افزودن صفحه <code>/changelog</code> به sitemap و هدرهای canonical</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/86392ed" target="_blank" rel="noopener noreferrer">مشاهده نقطهٔ انتشار در GitHub</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/f0a8cf1...86392ed" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۲.۱.۰ (۴۶ کامیت)</a>
+                </div>
+            </section>
+
+            <!-- 2.1.0 -->
+            <section class="version">
+                <div class="version-head">
+                    <h2>نسخه ۲.۱.۰</h2>
+                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
+                </div>
+                <p class="meta">۲۶ تیر ۱۴۰۵ (۲۰۲۶-۰۷-۱۷)</p>
+                <p class="summary">بازنویسی بزرگ برنامه: همه صفحه‌ها در یک برنامه تک‌صفحه‌ای (SPA) با روتر هش-محور یکپارچه شدند و داده‌های جدول مستقیماً در صفحه اصلی جای گرفتند.</p>
+                <h3>✨ امکانات جدید</h3>
+                <ul>
+                    <li>معماری تک‌صفحه‌ای (SPA) با روتر هش-محور؛ صفحه‌های «حریم خصوصی» و «شرایط استفاده» به نماهای داخلی تبدیل شدند</li>
+                    <li>جای‌گذاری مستقیم داده‌های جدول زمان‌بندی (CSV) در صفحه اصلی</li>
+                </ul>
+                <h3>🎨 رابط کاربری و تجربه کاربری</h3>
+                <ul>
+                    <li>بازنویسی و بازطراحی کلی صفحه اصلی (+۸۳۵ / −۱٬۳۷۶ خط)</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/f0a8cf1" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/bda145a...f0a8cf1" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۲.۰.۰</a>
+                </div>
+            </section>
+
+            <!-- 2.0.0 -->
+            <section class="version">
+                <div class="version-head">
+                    <h2>نسخه ۲.۰.۰</h2>
+                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
+                </div>
+                <p class="meta">۲۱ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۱۲)</p>
+                <p class="summary">بازطراحی ساختار صفحه‌ها و آغاز شماره‌گذاری عمومی نسخه در فوتر با «۲.۰.۰».</p>
+                <h3>✨ امکانات جدید</h3>
+                <ul>
+                    <li>صفحه‌های مستقل «حریم خصوصی» و «شرایط استفاده» با متادیتای کامل SEO</li>
+                </ul>
+                <h3>🎨 رابط کاربری و تجربه کاربری</h3>
+                <ul>
+                    <li>بازطراحی صفحه اصلی و صفحه‌های قانونی (+۶۴۹ / −۳۷۱ خط)</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/bda145a" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/7927f89...bda145a" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۱.۲.۰</a>
+                </div>
+            </section>
+
+            <!-- 1.2.0 -->
+            <section class="version">
+                <div class="version-head">
+                    <h2>نسخه ۱.۲.۰</h2>
+                    <span class="badge badge-footer">نمایش‌داده‌شده در فوتر</span>
+                </div>
+                <p class="meta">۱۸ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۹)</p>
+                <p class="summary">بازطراحی فوتر و نخستین نمایش شماره نسخه («۱.۲.۰») در صفحه.</p>
+                <h3>🎨 رابط کاربری و تجربه کاربری</h3>
+                <ul>
+                    <li>فوتر تازه با اطلاعات برنامه و پیوند‌های سریع</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/7927f89" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/6adabfc...7927f89" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۱.۱.۰</a>
+                </div>
+            </section>
+
+            <!-- 1.1.0 -->
+            <section class="version">
+                <div class="version-head">
+                    <h2>نسخه ۱.۱.۰</h2>
+                    <span class="badge badge-inferred">استنتاجی از Git</span>
+                </div>
+                <p class="meta">۱۸ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۹)</p>
+                <p class="summary">یکپارچه‌سازی نهایی کد (پیام کامیت: «Final commit»): حذف حدود ۷٬۰۰۰ خط کد اضافه و تثبیت یک برنامه ایستا.</p>
+                <h3>🚀 بهبودها</h3>
+                <ul>
+                    <li>پاک‌سازی نسخه‌های موازی رابط (v1/v2) و تمرکز بر یک نسخه ایستا و سبک</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/6adabfc" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
+                    <a href="https://github.com/pourjanali/TimeMetro/compare/84caedf...6adabfc" target="_blank" rel="noopener noreferrer">مقایسه تغییرات نسبت به ۱.۰.۰</a>
+                </div>
+            </section>
+
+            <!-- 1.0.0 -->
+            <section class="version">
+                <div class="version-head">
+                    <h2>نسخه ۱.۰.۰</h2>
+                    <span class="badge badge-inferred">استنتاجی از Git</span>
+                </div>
+                <p class="meta">۱۴ آبان ۱۴۰۴ (۲۰۲۵-۱۱-۰۵) · نخستین نسخه</p>
+                <p class="summary">نخستین حالت معنادار برنامه: جدول زمان‌بندی مترو تبریز با تفکیک روزهای عادی و تعطیل، در کنار ساختار اولیه داده‌های زمان‌بندی.</p>
+                <h3>✨ امکانات جدید</h3>
+                <ul>
+                    <li>نمایش جدول زمان‌بندی حرکت قطارها برای روزهای عادی و تعطیل</li>
+                    <li>ساختار اولیه داده‌های زمان‌بندی (Time Shifts)</li>
+                </ul>
+                <div class="links">
+                    <a href="https://github.com/pourjanali/TimeMetro/commit/84caedf" target="_blank" rel="noopener noreferrer">مشاهده کامیت در GitHub</a>
+                </div>
+            </section>
+
+            <a class="back" href="/">بازگشت به جدول زمان‌بندی</a>
+        </article>
+    </main>
+    <footer><div>© TimeMetro | برنامه غیررسمی زمان‌بندی مترو تبریز</div></footer>
+</body>
+</html>

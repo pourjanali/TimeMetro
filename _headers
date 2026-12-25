@@ -7,6 +7,9 @@
 /terms
   Link: <https://timemetro.ir/terms>; rel="canonical"
 
+/changelog
+  Link: <https://timemetro.ir/changelog>; rel="canonical"
+
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
