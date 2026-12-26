@@ -48,7 +48,8 @@ if ($canonicalTags.Count -ne 1 -or $canonical -ne 'https://timemetro.ir/') {
 foreach ($page in @(
     @{ Path = 'privacy.html'; Canonical = 'https://timemetro.ir/privacy' },
     @{ Path = 'terms.html'; Canonical = 'https://timemetro.ir/terms' },
-    @{ Path = 'changelog.html'; Canonical = 'https://timemetro.ir/changelog' }
+    @{ Path = 'changelog.html'; Canonical = 'https://timemetro.ir/changelog' },
+    @{ Path = 'trip-calculator.html'; Canonical = 'https://timemetro.ir/trip-calculator' }
 )) {
     $pagePath = Join-Path $Root $page.Path
     if (-not (Test-Path -LiteralPath $pagePath -PathType Leaf)) {
@@ -77,7 +78,7 @@ foreach ($page in @(
     }
 }
 
-foreach ($fontPage in @('index.html', 'privacy.html', 'terms.html', 'changelog.html', '404.html')) {
+foreach ($fontPage in @('index.html', 'privacy.html', 'terms.html', 'changelog.html', 'trip-calculator.html', '404.html')) {
     $fontPagePath = Join-Path $Root $fontPage
     if (-not (Test-Path -LiteralPath $fontPagePath -PathType Leaf)) {
         Add-CheckError "Missing font page: $fontPage"
@@ -137,7 +138,8 @@ foreach ($loc in $locs) {
         'https://timemetro.ir/',
         'https://timemetro.ir/privacy',
         'https://timemetro.ir/terms',
-        'https://timemetro.ir/changelog'
+        'https://timemetro.ir/changelog',
+        'https://timemetro.ir/trip-calculator'
     )
     if ($loc -match '[?#]' -or $loc -notin $allowedLocs) {
         Add-CheckError "Non-canonical or parameterized sitemap URL: $loc"
@@ -149,7 +151,7 @@ if (-not (Test-Path -LiteralPath $redirectsPath -PathType Leaf)) {
     Add-CheckError 'Missing _redirects compatibility rules.'
 } else {
     $redirects = Get-Content -Raw -Encoding UTF8 $redirectsPath
-    foreach ($rule in @('/privacy.html /privacy 301', '/terms.html /terms 301', '/changelog.html /changelog 301')) {
+    foreach ($rule in @('/privacy.html /privacy 301', '/terms.html /terms 301', '/changelog.html /changelog 301', '/trip-calculator.html /trip-calculator 301')) {
         if ($redirects -notmatch [regex]::Escape($rule)) {
             Add-CheckError "Missing legacy redirect: $rule"
         }

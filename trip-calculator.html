@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>محاسبه‌گر سفر مترو تبریز | زمان رسیدن به ایستگاه مقصد</title>
+    <meta name="description" content="با محاسبه‌گر سفر TimeMetro، زمان حرکت قطار، مدت انتظار و ساعت رسیدن به ایستگاه مقصد را بر اساس برنامه زمان‌بندی مترو تبریز محاسبه کنید.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://timemetro.ir/trip-calculator">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@100..900&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#111827">
+    <meta name="color-scheme" content="light dark">
+    <meta property="og:site_name" content="TimeMetro">
+    <meta property="og:title" content="محاسبه‌گر سفر مترو تبریز | زمان رسیدن به ایستگاه مقصد">
+    <meta property="og:description" content="با محاسبه‌گر سفر TimeMetro، زمان حرکت قطار، مدت انتظار و ساعت رسیدن به ایستگاه مقصد را بر اساس برنامه زمان‌بندی مترو تبریز محاسبه کنید.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://timemetro.ir/trip-calculator">
+    <meta property="og:locale" content="fa_IR">
+    <meta property="og:image" content="https://img.icons8.com/fluency/512/000000/subway.png">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:image:alt" content="نماد مترو تبریز">
+
+    <!-- Theme: resolve first paint BEFORE any CSS/content renders (FOUC guard). -->
+    <script>
+        (function () {
+            var theme = 'light', mode = 'system';
+            try {
+                var s = localStorage.getItem('timemetro-theme');
+                if (s === 'light' || s === 'dark' || s === 'system') mode = s;
+            } catch (e) { /* storage unavailable → light */ }
+            if (mode === 'light' || mode === 'dark') {
+                theme = mode;
+            } else {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                } catch (e) { /* undeterminable → light */ }
+            }
+            var r = document.documentElement;
+            r.setAttribute('data-theme', theme);
+            r.setAttribute('data-theme-mode', mode);
+            r.style.colorScheme = theme;
+            var c = document.querySelector('meta[name="color-scheme"]');
+            if (c) c.setAttribute('content', theme);
+            var h = document.querySelector('meta[name="theme-color"]');
+            if (h) h.setAttribute('content', theme === 'dark' ? '#111827' : '#F5F7FA');
+        })();
+    </script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
+    <style>
+        html, body, button, input, select, textarea, optgroup, option { font-family: 'Estedad', sans-serif; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: var(--c-bg); color: var(--c-text); font-family: 'Estedad', sans-serif; }
+        header { border-bottom: 1px solid var(--c-border); background: var(--c-header); }
+        header, main, footer { padding-inline: 1rem; }
+        header > div, main, footer > div { width: min(100%, 56rem); margin-inline: auto; }
+        header > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.25rem; }
+        .brand { color: var(--c-text); text-decoration: none; font-size: 1.2rem; font-weight: 700; }
+        .brand span { color: var(--c-brand-1); }
+        main { padding-block: 2rem 3rem; }
+        article { border: 1px solid var(--c-border); border-radius: 1rem; background: var(--c-surface-72); padding: clamp(1.25rem, 4vw, 2.5rem); box-shadow: var(--shadow-card); }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.1rem); color: var(--c-text); }
+        .lead { margin: 0 0 1.75rem; color: var(--c-text-2); line-height: 2; }
+        .tc-field label { display: block; margin-bottom: .4rem; font-size: .85rem; font-weight: 600; color: var(--c-text-2); }
+        .tc-field input, .tc-field select {
+            width: 100%; padding: .7rem .9rem; border-radius: .75rem;
+            border: 1px solid var(--c-control-border); background: var(--c-surface-2);
+            color: var(--c-text); font-size: .95rem;
+        }
+        .tc-field input:focus, .tc-field select:focus { outline: 3px solid var(--c-focus); outline-offset: 1px; border-color: var(--c-cta-1); }
+        .tc-grid-2 { display: grid; grid-template-columns: 1fr; gap: .9rem 1rem; }
+        @media (min-width: 640px) { .tc-grid-2 { grid-template-columns: 1fr 1fr; } }
+        .tc-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; align-items: center; }
+        .tc-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .7rem 1.1rem; border-radius: .75rem; border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); font-size: .9rem; cursor: pointer; text-decoration: none; }
+        .tc-btn:hover { background: var(--c-surface-3); }
+        .tc-btn-primary { background: var(--c-cta-1); border-color: var(--c-cta-1); color: #fff; font-weight: 700; }
+        .tc-btn-primary:hover { background: var(--c-cta-1-hover); }
+        .tc-note { margin: 1rem 0 0; }
+        .tc-note p { margin: 0; padding: .7rem 1rem; border-radius: .75rem; font-size: .85rem; line-height: 1.9; }
+        .tc-warn { background: var(--c-warning-bg); border: 1px solid var(--c-warning-border); color: var(--c-warning-text); }
+        .tc-ok { background: var(--c-surface-2); border: 1px solid var(--c-border); color: var(--c-text-2); }
+        .tc-err { background: var(--c-danger-bg); border: 1px solid var(--c-danger-border); color: var(--c-danger-text); }
+        .tc-result { margin-top: 1.5rem; }
+        .tc-arrival-card { border: 1px solid var(--c-border); border-inline-start: 4px solid var(--c-cta-1); border-radius: .75rem; background: var(--c-surface-2-50); padding: 1rem 1.25rem; }
+        .tc-arrival-label { margin: 0; font-size: .8rem; color: var(--c-text-2); }
+        .tc-arrival { margin: .2rem 0 0; font-size: clamp(2rem, 6vw, 2.6rem); font-weight: 800; line-height: 1.15; color: var(--c-text); }
+        .tc-arrival-sub { margin: .3rem 0 0; font-size: .85rem; color: var(--c-text-2); }
+        .tc-section-title { margin: 1.4rem 0 .5rem; font-size: .78rem; font-weight: 700; color: var(--c-text-3); }
+        .tc-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .45rem .55rem; }
+        .tc-detail { background: var(--c-surface-2-50); border: 1px solid var(--c-border); border-radius: .65rem; padding: .5rem .7rem .6rem; }
+        .tc-detail dt { margin: 0; font-size: .7rem; color: var(--c-text-3); }
+        .tc-detail dd { margin: .15rem 0 0; font-size: .9rem; font-weight: 700; color: var(--c-text); }
+        .tc-chip-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .tc-chip { border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface-2-50); padding: .35rem .85rem; font-size: .8rem; color: var(--c-text-2); }
+        .tc-chip strong { color: var(--c-text); }
+        .tc-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+        .tc-timeline::before { content: ''; position: absolute; top: .4rem; bottom: .4rem; inset-inline-start: .5rem; width: 2px; background: var(--c-border-strong); }
+        .tc-stop { position: relative; display: flex; align-items: baseline; gap: .6rem; padding: .3rem 1.6rem .3rem 0; }
+        .tc-stop::before { content: ''; position: absolute; inset-inline-start: .13rem; top: 50%; transform: translateY(-50%); width: .8rem; height: .8rem; border-radius: 999px; background: var(--c-surface); border: 2px solid var(--c-border-strong); }
+        .tc-stop-origin::before { background: var(--c-cta-1); border-color: var(--c-cta-1); }
+        .tc-stop-dest::before { background: var(--c-dir2); border-color: var(--c-dir2); }
+        .tc-stop-name { color: var(--c-text); font-size: .92rem; }
+        .tc-stop-origin .tc-stop-name, .tc-stop-dest .tc-stop-name { font-weight: 700; }
+        .tc-stop-time { margin-inline-start: auto; font-size: .85rem; font-weight: 600; color: var(--c-text-2); font-variant-numeric: tabular-nums; }
+        .tc-stop-time-no { color: var(--c-text-3); font-weight: 400; }
+        .tc-foot { margin: 1.5rem 0 0; font-size: .72rem; color: var(--c-text-3); line-height: 1.9; }
+        .back { display: inline-flex; margin-top: 2rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--c-cta-1); color: #fff; text-decoration: none; }
+        .back:hover { background: var(--c-cta-1-hover); }
+        footer { border-top: 1px solid var(--c-border); color: var(--c-text-3); font-size: .875rem; }
+        footer > div { padding-block: 1.25rem; }
+        @media (prefers-reduced-motion: no-preference) {
+            article { animation: tc-fade-in 360ms ease both; }
+            @keyframes tc-fade-in {
+                from { opacity: 0; transform: translateY(8px); }
+                to { opacity: 1; transform: none; }
+            }
+        }
+    </style>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "https://timemetro.ir/trip-calculator#webpage",
+        "url": "https://timemetro.ir/trip-calculator",
+        "name": "محاسبه‌گر سفر مترو تبریز | زمان رسیدن به ایستگاه مقصد",
+        "description": "با محاسبه‌گر سفر TimeMetro، زمان حرکت قطار، مدت انتظار و ساعت رسیدن به ایستگاه مقصد را بر اساس برنامه زمان‌بندی مترو تبریز محاسبه کنید.",
+        "inLanguage": "fa-IR",
+        "isPartOf": { "@id": "https://timemetro.ir/#website" }
+    }
+    </script>
+</head>
+<body>
+    <header>
+        <div>
+            <a class="brand" href="/"><span>TimeMetro</span> | برنامه مترو تبریز</a>
+            <div data-theme-switcher></div>
+        </div>
+    </header>
+    <main>
+        <article>
+            <h1>محاسبه‌گر سفر مترو</h1>
+            <p class="lead">اگر در ساعت مشخصی در یک ایستگاه باشید، این ابزار بر اساس جدول زمان‌بندی منتشرشدهٔ مترو تبریز قطار بعدی، مدت انتظار و ساعت رسیدن شما به مقصد را محاسبه می‌کند.</p>
+
+            <form id="tc-form" novalidate>
+                <div class="tc-grid-2">
+                    <div class="tc-field">
+                        <label for="tc-origin">ایستگاه مبدأ</label>
+                        <input id="tc-origin" list="tc-stations" autocomplete="off" placeholder="مثلاً ائل گؤلی" required>
+                    </div>
+                    <div class="tc-field">
+                        <label for="tc-destination">ایستگاه مقصد</label>
+                        <input id="tc-destination" list="tc-stations" autocomplete="off" placeholder="مثلاً آبرسان" required>
+                    </div>
+                    <div class="tc-field">
+                        <label for="tc-time">ساعت حضور در مبدأ</label>
+                        <input id="tc-time" type="time" required>
+                    </div>
+                    <div class="tc-field">
+                        <label for="tc-date">تاریخ سفر</label>
+                        <input id="tc-date" type="date" required>
+                    </div>
+                    <div class="tc-field">
+                        <label for="tc-schedule">نوع برنامه</label>
+                        <select id="tc-schedule">
+                            <option value="auto">خودکار (بر اساس تاریخ)</option>
+                            <option value="normal">روزهای عادی (شنبه تا چهارشنبه)</option>
+                            <option value="holiday">روزهای تعطیل (پنجشنبه، جمعه و تعطیلات رسمی)</option>
+                        </select>
+                    </div>
+                </div>
+                <datalist id="tc-stations"></datalist>
+                <div class="tc-actions">
+                    <button type="submit" class="tc-btn tc-btn-primary">محاسبه زمان رسیدن</button>
+                    <button type="button" class="tc-btn" id="tc-swap" title="جابه‌جایی مبدأ و مقصد">⇄ جابه‌جایی مبدأ و مقصد</button>
+                    <button type="button" class="tc-btn" id="tc-now">اکنون (ساعت تهران)</button>
+                    <button type="button" class="tc-btn" id="tc-clear">پاک کردن</button>
+                </div>
+            </form>
+
+            <div id="tc-note" class="tc-note" role="status" aria-live="polite"></div>
+            <div id="tc-result" class="tc-result"></div>
+
+            <p class="tc-foot">زمان‌های نمایش‌داده‌شده بر اساس برنامه زمان‌بندی منتشرشده مترو هستند و لزوماً موقعیت لحظه‌ای قطار را نشان نمی‌دهند. این ابزار ردیابی لحظه‌ای قطار نیست.</p>
+            <a class="back" href="/">بازگشت به جدول زمان‌بندی</a>
+        </article>
+    </main>
+    <footer><div>© TimeMetro | برنامه غیررسمی زمان‌بندی مترو تبریز</div></footer>
+
+    <script src="/timetable.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        /* ============================================================
+           TimeMetro Trip Calculator — محاسبه‌گر سفر مترو
+           Data: window.TIMETABLE (same dataset as the main schedule).
+           Every displayed time comes from an actual cell of the
+           published timetable; nothing is ever interpolated.
+           ============================================================ */
+
+        /* ---------------- timetable parsing (same CSV format as index) --- */
+        function parseTimetable(csvString) {
+            var lines = csvString.trim().split('\n');
+            var headerLine = lines[2].split(',');
+            var separatorIndex = headerLine.indexOf('***');
+            if (separatorIndex === -1) return null;
+            var stations = headerLine.slice(0, separatorIndex).map(function (s) { return s.trim(); });
+            var titleLine = lines[1].split(',');
+            var timetable = [];
+            for (var i = 3; i < lines.length; i++) {
+                if (!lines[i] || lines[i].trim().length === 0) continue;
+                var columns = lines[i].split(',');
+                var d1 = columns.slice(0, separatorIndex).map(function (x) { return x.trim() || null; });
+                var d2 = columns.slice(separatorIndex + 1).map(function (x) { return x.trim() || null; });
+                if (d1.some(function (x) { return x; }) || d2.some(function (x) { return x; })) {
+                    timetable.push({ dir1_times: d1, dir2_times: d2 });
+                }
+            }
+            return { stations: stations, direction1_header: titleLine[0].trim(), direction2_header: titleLine[separatorIndex + 1].trim(), timetable: timetable };
+        }
+
+        /* ---------------- time helpers (Asia/Tehran, day-boundary safe) --- */
+        function hmToMinutes(hm) {
+            var m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(hm).trim());
+            if (!m) return null;
+            var h = +m[1], mm = +m[2];
+            if (h > 23 || mm > 59) return null;
+            return h * 60 + mm;
+        }
+
+        function minutesFromCell(cell) { return hmToMinutes(String(cell).slice(0, 5)); }
+
+        function faStr(s) {
+            return String(s).replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; });
+        }
+
+        function faHM(hm) {
+            var v = hmToMinutes(hm);
+            if (v === null) return '—';
+            var h = String(Math.floor(v / 60)).padStart(2, '0');
+            var m = String(v % 60).padStart(2, '0');
+            return faStr(h + ':' + m);
+        }
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function tehranNowHM() {
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+                }).format(new Date());
+            } catch (e) {
+                var n = new Date();
+                return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+            }
+        }
+
+        function tehranToday() {
+            try {
+                return new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(new Date());
+            } catch (e) {
+                var n = new Date();
+                return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+            }
+        }
+
+        function tehranWeekdayFa(dateStr) {
+            try {
+                return new Intl.DateTimeFormat('fa-IR', {
+                    timeZone: 'Asia/Tehran', weekday: 'long'
+                }).format(new Date(dateStr + 'T12:00:00Z'));
+            } catch (e) { return ''; }
+        }
+
+        function tehranDateFa(dateStr) {
+            try {
+                return new Intl.DateTimeFormat('fa-IR', {
+                    timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(new Date(dateStr + 'T12:00:00Z'));
+            } catch (e) { return faStr(dateStr); }
+        }
+
+        /* Schedule selection: پنجشنبه و جمعه و تعطیلات رسمی → holiday
+           (همان قرارداد انتخابگر دستی صفحهٔ اصلی)؛ بقیهٔ روزها → normal. */
+        function resolveSchedule(dateStr, override) {
+            if (override === 'normal' || override === 'holiday') {
+                return { key: override, label: override === 'normal' ? 'برنامهٔ روزهای عادی' : 'برنامهٔ روزهای تعطیل', auto: false };
+            }
+            var wd = '';
+            try {
+                wd = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'Asia/Tehran', weekday: 'short'
+                }).format(new Date(dateStr + 'T12:00:00Z'));
+            } catch (e) { /* keep empty → normal default */ }
+            var isHoliday = (wd === 'Fri' || wd === 'Thu');
+            return {
+                key: isHoliday ? 'holiday' : 'normal',
+                label: isHoliday ? 'برنامهٔ روزهای تعطیل' : 'برنامهٔ روزهای عادی',
+                auto: true
+            };
+        }
+
+        /* ---------------- calculation engine (pure) ----------------
+           Returns a plain object; rendering reads it without mutation.
+           status: ok | same | invalid-station | invalid-time |
+                   invalid-date | no-data | no-service               */
+        function calculate(data, origin, dest, passHM, dateStr, scheduleKey) {
+            if (!data || !data.stations || !Array.isArray(data.timetable)) {
+                return { status: 'no-data' };
+            }
+            if (!origin || !dest) return { status: 'invalid-station' };
+            if (origin === dest) return { status: 'same' };
+
+            var passM = hmToMinutes(passHM);
+            if (passM === null) return { status: 'invalid-time' };
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '')) || isNaN(Date.parse(dateStr + 'T12:00:00Z'))) {
+                return { status: 'invalid-date' };
+            }
+
+            var originIdx = data.stations.indexOf(origin);
+            var destIdx = data.stations.indexOf(dest);
+            if (originIdx === -1 || destIdx === -1) return { status: 'invalid-station' };
+
+            /* Direction: on this single linear line, travel order follows
+               station order (dir1) or its reverse (dir2). Verify with actual
+               rows — a row belongs to the journey only if it carries BOTH
+               stations and the train moves origin → destination (dep < arr,
+               so a train arriving before it "departs" is never fabricated). */
+            var preferred = originIdx < destIdx ? 'dir1' : 'dir2';
+            var alt = preferred === 'dir1' ? 'dir2' : 'dir1';
+
+            function forwardRows(dirKey) {
+                var out = [];
+                for (var i = 0; i < data.timetable.length; i++) {
+                    var row = data.timetable[i];
+                    var dep = row[dirKey + '_times'][originIdx];
+                    var arr = row[dirKey + '_times'][destIdx];
+                    if (!dep || !arr) continue;
+                    var depM = minutesFromCell(dep);
+                    var arrM = minutesFromCell(arr);
+                    if (depM === null || arrM === null) continue;      // invalid entry
+                    if (arrM <= depM) continue;                        // wrong direction / midnight-unsafe
+                    out.push({ row: row, dirKey: dirKey, dep: dep, arr: arr, depM: depM, arrM: arrM });
+                }
+                out.sort(function (a, b) { return a.depM - b.depM; });
+                return out;
+            }
+
+            var dirRows = forwardRows(preferred);
+            var dirUsed = preferred;
+            if (dirRows.length === 0) {
+                dirRows = forwardRows(alt);
+                dirUsed = alt;
+            }
+            if (dirRows.length === 0) {
+                return { status: 'no-service', reason: 'no-route' };
+            }
+
+            var eligible = dirRows.filter(function (r) { return r.depM >= passM; });
+            var header = dirUsed === 'dir1' ? data.direction1_header : data.direction2_header;
+
+            if (eligible.length === 0) {
+                return {
+                    status: 'no-service',
+                    reason: 'past-last',
+                    header: header,
+                    nextDayFirstDep: dirRows[0] ? dirRows[0].dep.slice(0, 5) : null
+                };
+            }
+
+            var sel = eligible[0];
+            var next = eligible[1] || null;
+
+            /* Timeline: actual scheduled cells for this very train row. */
+            var step = dirUsed === 'dir1' ? 1 : -1;
+            var stops = [];
+            for (var idx = originIdx; ; idx += step) {
+                var time = sel.row[dirUsed + '_times'][idx];
+                var tM = time ? minutesFromCell(time) : null;
+                stops.push({
+                    name: data.stations[idx],
+                    time: (tM !== null && tM >= sel.depM && tM <= sel.arrM) ? time.slice(0, 5) : null,
+                    role: idx === originIdx ? 'origin' : (idx === destIdx ? 'dest' : 'mid')
+                });
+                if (idx === destIdx) break;
+            }
+
+            var intermediates = Math.abs(destIdx - originIdx) - 1;
+            return {
+                status: 'ok',
+                header: header,
+                dep: sel.dep.slice(0, 5),
+                arr: sel.arr.slice(0, 5),
+                wait: sel.depM - passM,          // Train departure − passenger arrival
+                duration: sel.arrM - sel.depM,   // Destination arrival − origin departure
+                total: sel.arrM - passM,         // Destination arrival − passenger arrival
+                intermediates: intermediates,
+                stops: stops,
+                following: next ? { dep: next.dep.slice(0, 5), wait: next.depM - passM } : null,
+                schedule: scheduleKey
+            };
+        }
+
+        /* test hook (harmless in production) */
+        window.TripCalculator = { calculate: calculate, resolveSchedule: resolveSchedule, parseTimetable: parseTimetable };
+
+        /* ---------------- UI wiring ---------------- */
+
+        var els = {
+            form: document.getElementById('tc-form'),
+            origin: document.getElementById('tc-origin'),
+            dest: document.getElementById('tc-destination'),
+            time: document.getElementById('tc-time'),
+            date: document.getElementById('tc-date'),
+            schedule: document.getElementById('tc-schedule'),
+            datalist: document.getElementById('tc-stations'),
+            note: document.getElementById('tc-note'),
+            result: document.getElementById('tc-result'),
+            swap: document.getElementById('tc-swap'),
+            now: document.getElementById('tc-now'),
+            clear: document.getElementById('tc-clear')
+        };
+
+        var STORE_KEY = 'timemetro-trip-last';
+
+        function storage() {
+            try {
+                var k = STORE_KEY + '::probe';
+                window.localStorage.setItem(k, '1');
+                window.localStorage.removeItem(k);
+                return window.localStorage;
+            } catch (e) { return null; }
+        }
+
+        var dataset = {
+            normal: parseTimetable(window.TIMETABLE.normal),
+            holiday: parseTimetable(window.TIMETABLE.holiday)
+        };
+
+        function init() {
+            if (!els.form) return;
+            var stations = (dataset.normal && dataset.normal.stations) || [];
+            els.datalist.innerHTML = stations.map(function (s) {
+                return '<option value="' + esc(s) + '"></option>';
+            }).join('');
+            els.time.value = tehranNowHM();
+            els.date.value = tehranToday();
+
+            var saved = null;
+            try { saved = JSON.parse(storage().getItem(STORE_KEY) || 'null'); } catch (e) { /* ignore */ }
+            if (saved && stations.indexOf(saved.origin) !== -1 && stations.indexOf(saved.dest) !== -1) {
+                els.origin.value = saved.origin;
+                els.dest.value = saved.dest;
+            }
+
+            els.form.addEventListener('submit', function (ev) { ev.preventDefault(); run(); });
+            els.swap.addEventListener('click', function () {
+                var t = els.origin.value; els.origin.value = els.dest.value; els.dest.value = t;
+            });
+            els.now.addEventListener('click', function () { els.time.value = tehranNowHM(); });
+            els.clear.addEventListener('click', function () {
+                els.origin.value = ''; els.dest.value = '';
+                els.time.value = tehranNowHM(); els.date.value = tehranToday();
+                els.schedule.value = 'auto';
+                els.note.innerHTML = ''; els.result.innerHTML = '';
+            });
+        }
+
+        function note(html) { els.note.innerHTML = html; }
+
+        function run() {
+            var origin = els.origin.value.trim();
+            var dest = els.dest.value.trim();
+            var dateStr = els.date.value;
+            var passHM = els.time.value;
+            var sch = resolveSchedule(dateStr, els.schedule.value);
+            var data = dataset[sch.key];
+
+            /* pre-validation notes (engine re-validates too) */
+            if (!passHM || hmToMinutes(passHM) === null) {
+                note('<p class="tc-warn">ساعت حضور را به شکل صحیح وارد کنید (مثلاً ۱۰:۱۵).</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (!dateStr) {
+                note('<p class="tc-warn">تاریخ سفر را انتخاب کنید.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+
+            var r = calculate(data, origin, dest, passHM, dateStr, sch.key);
+            save(origin, dest);
+
+            if (r.status === 'same') {
+                note('<p class="tc-warn">مبدأ و مقصد یکسان هستند؛ ایستگاه مقصد دیگری را انتخاب کنید.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (r.status === 'invalid-station') {
+                note('<p class="tc-warn">نام ایستگاه را از فهرست انتخاب کنید؛ «' + esc(origin || '—') + '» و «' + esc(dest || '—') + '» باید در جدول زمان‌بندی موجود باشند.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (r.status === 'invalid-time' || r.status === 'invalid-date') {
+                note('<p class="tc-warn">تاریخ یا ساعت واردشده معتبر نیست.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (r.status === 'no-data') {
+                note('<p class="tc-err">جدول زمان‌بندی در دسترس نیست.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (r.status === 'no-service' && r.reason === 'no-route') {
+                note('<p class="tc-warn">برای این دو ایستگاه در جهت درست، ردیف زمانی مشترکی در جدول ثبت نشده است؛ در حال حاضر محاسبهٔ دقیق برای این سفر ممکن نیست.</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+            if (r.status === 'no-service') {
+                note('<p class="tc-ok">برای ساعت انتخابی در «' + esc(sch.label) + '» قطاری باقی نمانده است.' +
+                    (r.nextDayFirstDep ? ' اولین قطار در روز بعد: <strong>' + faHM(r.nextDayFirstDep) + '</strong>.' : '') + '</p>');
+                els.result.innerHTML = '';
+                return;
+            }
+
+            note('<p class="tc-ok">' + (sch.auto ? 'بر اساس تاریخ انتخابی، ' : '') + '«' + esc(sch.label) + '» اعمال شد.</p>');
+            render(r, origin, dest, dateStr, sch);
+        }
+
+        function save(origin, dest) {
+            var st = storage();
+            if (!st) return;
+            try { st.setItem(STORE_KEY, JSON.stringify({ origin: origin, dest: dest })); } catch (e) { /* quota */ }
+        }
+
+        function detail(label, value) {
+            return '<div class="tc-detail"><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>';
+        }
+
+        function render(r, origin, dest, dateStr, sch) {
+            var html = '';
+            html += '<div class="tc-arrival-card">' +
+                '<p class="tc-arrival-label">ساعت رسیدن به ' + esc(dest) + '</p>' +
+                '<p class="tc-arrival">' + faHM(r.arr) + '</p>' +
+                '<p class="tc-arrival-sub">' + faStr(String(r.total)) + ' دقیقه از همین لحظه تا رسیدن به مقصد</p>' +
+                '</div>';
+
+            html += '<p class="tc-section-title">جزئیات سفر</p>';
+            html += '<dl class="tc-details">';
+            html += detail('مبدأ', esc(origin));
+            html += detail('مقصد', esc(dest));
+            html += detail('حرکت قطار از مبدأ', faHM(r.dep));
+            html += detail('مدت انتظار', faStr(String(r.wait)) + ' دقیقه');
+            html += detail('مدت سفر در قطار', faStr(String(r.duration)) + ' دقیقه');
+            html += detail('ایستگاه‌های میانی', faStr(String(r.intermediates)) + ' ایستگاه');
+            html += detail('جهت حرکت', esc(r.header));
+            html += detail('برنامه و تاریخ', esc(sch.label) + ' · ' + esc(tehranDateFa(dateStr)) + (tehranWeekdayFa(dateStr) ? ' (' + esc(tehranWeekdayFa(dateStr)) + ')' : ''));
+            html += '</dl>';
+
+            html += '<p class="tc-section-title">قطارهای در دسترس</p>';
+            html += '<div class="tc-chip-row">' +
+                '<span class="tc-chip">این قطار — حرکت <strong>' + faHM(r.dep) + '</strong> · انتظار <strong>' + faStr(String(r.wait)) + '</strong> دقیقه</span>';
+            if (r.following) {
+                html += '<span class="tc-chip">قطار بعدی — حرکت <strong>' + faHM(r.following.dep) + '</strong> · انتظار <strong>' + faStr(String(r.following.wait)) + '</strong> دقیقه</span>';
+            }
+            html += '</div>';
+
+            html += '<p class="tc-section-title">مسیر سفر (ساعت‌های برنامه‌ریزی‌شدهٔ همین قطار)</p>';
+            html += '<ol class="tc-timeline">';
+            r.stops.forEach(function (s) {
+                var cls = s.role === 'origin' ? ' tc-stop-origin' : (s.role === 'dest' ? ' tc-stop-dest' : '');
+                html += '<li class="tc-stop' + cls + '"><span class="tc-stop-name">' + esc(s.name) + '</span>' +
+                    (s.time
+                        ? '<span class="tc-stop-time">' + faHM(s.time) + '</span>'
+                        : '<span class="tc-stop-time tc-stop-time-no">بدون ساعت در جدول</span>') +
+                    '</li>';
+            });
+            html += '</ol>';
+
+            html += '<div class="tc-actions">' +
+                '<button type="button" class="tc-btn" id="tc-copy">کپی جزئیات سفر</button>' +
+                '<button type="button" class="tc-btn" id="tc-share">اشتراک‌گذاری</button>' +
+                '</div>';
+
+            els.result.innerHTML = html;
+
+            var summary = 'سفر مترو تبریز: ' + origin + ' ← ' + dest +
+                ' | حرکت ' + r.dep + '، رسیدن ' + r.arr +
+                ' (انتظار ' + r.wait + ' دقیقه، سفر ' + r.duration + ' دقیقه)';
+
+            var copyBtn = document.getElementById('tc-copy');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    var done = function () { copyBtn.textContent = 'کپی شد ✓'; setTimeout(function () { copyBtn.textContent = 'کپی جزئیات سفر'; }, 1800); };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(summary).then(done, done);
+                    } else {
+                        var ta = document.createElement('textarea');
+                        ta.value = summary; document.body.appendChild(ta); ta.select();
+                        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+                        document.body.removeChild(ta); done();
+                    }
+                });
+            }
+
+            var shareLink = document.getElementById('tc-share');
+            if (shareLink) {
+                shareLink.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    if (navigator.share) {
+                        navigator.share({ title: 'محاسبه‌گر سفر مترو تبریز', text: summary }).catch(function () { /* user cancelled */ });
+                    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(summary);
+                        shareLink.textContent = 'متن کپی شد ✓';
+                    }
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+    </script>
+</body>
+</html>
