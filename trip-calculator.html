@@ -73,7 +73,9 @@
         }
         .tc-field input:focus, .tc-field select:focus { outline: 3px solid var(--c-focus); outline-offset: 1px; border-color: var(--c-cta-1); }
         .tc-time-row, .tc-date-wrap { position: relative; }
-        .tc-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; }
+        /* Clock order is always LTR (HH:MM) even in the RTL page — without
+           this the RTL grid puts the hour on the right and reads ۴۰:۱۸. */
+        .tc-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; direction: ltr; }
         .tc-colon { font-weight: 700; color: var(--c-text-3); }
         .tc-date-trigger {
             width: 100%; padding: .8rem .95rem; border-radius: .75rem; text-align: start;

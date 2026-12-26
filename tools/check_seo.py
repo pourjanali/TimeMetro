@@ -122,6 +122,8 @@ check("تاریخ سفر (شمسی)" in trip and "ca-persian" in trip,
       "trip-calculator.html: Jalali date selector missing")
 check("اکنون (تهران)" in trip,
       "trip-calculator.html: 'اکنون (تهران)' button label missing")
+check(".tc-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; direction: ltr; }" in trip,
+      "trip-calculator.html: time row must force LTR so HH:MM reads correctly in RTL page")
 for html_path in ("index.html", "changelog.html", "privacy.html", "terms.html",
                   "trip-calculator.html", "404.html"):
     html_src = read(html_path)
