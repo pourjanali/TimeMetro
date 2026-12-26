@@ -1,0 +1,15 @@
+# TimeMetro — Apache/LiteSpeed (cPanel) configuration
+# Makes clean URLs (e.g. /changelog, /trip-calculator) work like the
+# canonical addresses in sitemap.xml; on Cloudflare Pages this is built in.
+
+DirectoryIndex index.html
+
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# Serve /page from page.html when the extensionless file does not exist
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.*)$ $1.html [L]
