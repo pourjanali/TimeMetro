@@ -67,11 +67,13 @@
         .lead { margin: 0 0 1.75rem; color: var(--c-text-2); line-height: 2; }
         .tc-field label { display: block; margin-bottom: .4rem; font-size: .85rem; font-weight: 600; color: var(--c-text-2); }
         .tc-field input, .tc-field select {
-            width: 100%; padding: .7rem .9rem; border-radius: .75rem;
+            width: 100%; padding: .8rem .95rem; border-radius: .75rem;
             border: 1px solid var(--c-control-border); background: var(--c-surface-2);
             color: var(--c-text); font-size: .95rem;
         }
         .tc-field input:focus, .tc-field select:focus { outline: 3px solid var(--c-focus); outline-offset: 1px; border-color: var(--c-cta-1); }
+        .tc-date-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: .4rem; }
+        .tc-date-row select { padding: .6rem .5rem; font-size: .88rem; }
         .tc-grid-2 { display: grid; grid-template-columns: 1fr; gap: .9rem 1rem; }
         @media (min-width: 640px) { .tc-grid-2 { grid-template-columns: 1fr 1fr; } }
         .tc-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; align-items: center; }
@@ -149,19 +151,23 @@
                 <div class="tc-grid-2">
                     <div class="tc-field">
                         <label for="tc-origin">ایستگاه مبدأ</label>
-                        <input id="tc-origin" list="tc-stations" autocomplete="off" placeholder="مثلاً ائل گؤلی" required>
+                        <select id="tc-origin"></select>
                     </div>
                     <div class="tc-field">
                         <label for="tc-destination">ایستگاه مقصد</label>
-                        <input id="tc-destination" list="tc-stations" autocomplete="off" placeholder="مثلاً آبرسان" required>
+                        <select id="tc-destination"></select>
                     </div>
                     <div class="tc-field">
                         <label for="tc-time">ساعت حضور در مبدأ</label>
                         <input id="tc-time" type="time" required>
                     </div>
                     <div class="tc-field">
-                        <label for="tc-date">تاریخ سفر</label>
-                        <input id="tc-date" type="date" required>
+                        <label for="tc-year">تاریخ سفر (شمسی)</label>
+                        <div class="tc-date-row">
+                            <select id="tc-day" aria-label="روز"></select>
+                            <select id="tc-month" aria-label="ماه"></select>
+                            <select id="tc-year" aria-label="سال"></select>
+                        </div>
                     </div>
                     <div class="tc-field">
                         <label for="tc-schedule">نوع برنامه</label>
@@ -172,11 +178,10 @@
                         </select>
                     </div>
                 </div>
-                <datalist id="tc-stations"></datalist>
                 <div class="tc-actions">
                     <button type="submit" class="tc-btn tc-btn-primary">محاسبه زمان رسیدن</button>
                     <button type="button" class="tc-btn" id="tc-swap" title="جابه‌جایی مبدأ و مقصد">⇄ جابه‌جایی مبدأ و مقصد</button>
-                    <button type="button" class="tc-btn" id="tc-now">اکنون (ساعت تهران)</button>
+                    <button type="button" class="tc-btn" id="tc-now">اکنون (تهران)</button>
                     <button type="button" class="tc-btn" id="tc-clear">پاک کردن</button>
                 </div>
             </form>
@@ -288,6 +293,76 @@
                     timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit'
                 }).format(new Date(dateStr + 'T12:00:00Z'));
             } catch (e) { return faStr(dateStr); }
+        }
+
+        /* ---------------- Jalali (شمسی) date selector ----------------
+           Conversions use the browser's ICU Persian calendar (Intl with
+           ca-persian) — the SAME engine that renders fa-IR dates elsewhere,
+           so the input and the displayed dates can never disagree. No extra
+           library, no second calendar implementation. */
+
+        var JMONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+                       'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+
+        function faDigits(x) {
+            return String(x).replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; });
+        }
+
+        function persianPartsFromUTC(gy, gm, gd) {
+            try {
+                var parts = new Intl.DateTimeFormat('en-u-ca-persian', {
+                    timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric'
+                }).formatToParts(new Date(Date.UTC(gy, gm - 1, gd, 12)));
+                var out = {};
+                for (var i = 0; i < parts.length; i++) {
+                    var v = parseInt(parts[i].value, 10);
+                    if (!isNaN(v)) out[parts[i].type] = v;
+                }
+                return (out.year && out.month && out.day)
+                    ? { jy: out.year, jm: out.month, jd: out.day } : null;
+            } catch (e) { return null; }
+        }
+
+        function jalaliDoj(jm, jd) {
+            return jm <= 6 ? (jm - 1) * 31 + jd : 186 + (jm - 7) * 30 + jd;
+        }
+
+        function gregorianFromJalali(jy, jm, jd) {
+            var a = persianPartsFromUTC(jy + 621, 3, 1);
+            if (!a) return null;
+            var anchorMs = Date.UTC(jy + 621, 2, 1, 12);
+            var diff = (jalaliDoj(jm, jd) - jalaliDoj(a.jm, a.jd)) + 365 * (jy - a.jy);
+            var base = anchorMs + diff * 86400000;
+            var off, d, p;
+            for (off = -3; off <= 5; off++) {
+                d = new Date(base + off * 86400000);
+                p = persianPartsFromUTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+                if (p && p.jy === jy && p.jm === jm && p.jd === jd)
+                    return { gy: d.getUTCFullYear(), gm: d.getUTCMonth() + 1, gd: d.getUTCDate() };
+            }
+            for (off = -20; off <= 45; off++) {
+                d = new Date(base + off * 86400000);
+                p = persianPartsFromUTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+                if (p && p.jy === jy && p.jm === jm && p.jd === jd)
+                    return { gy: d.getUTCFullYear(), gm: d.getUTCMonth() + 1, gd: d.getUTCDate() };
+            }
+            return null;
+        }
+
+        function gregorianToJalali(gy, gm, gd) {
+            return persianPartsFromUTC(gy, gm, gd);
+        }
+
+        function jalaliMonthLength(jy, jm) {
+            if (jm <= 6) return 31;
+            if (jm <= 11) return 30;
+            return gregorianFromJalali(jy, 12, 30) ? 30 : 29;   // اسفند: کبیسه ۳۰ / معمول ۲۹
+        }
+
+        function jalaliToGregorianISO(jy, jm, jd) {
+            var g = gregorianFromJalali(jy, jm, jd);
+            if (!g) return '';
+            return g.gy + '-' + String(g.gm).padStart(2, '0') + '-' + String(g.gd).padStart(2, '0');
         }
 
         /* Schedule selection: پنجشنبه و جمعه و تعطیلات رسمی → holiday
@@ -412,7 +487,11 @@
         }
 
         /* test hook (harmless in production) */
-        window.TripCalculator = { calculate: calculate, resolveSchedule: resolveSchedule, parseTimetable: parseTimetable };
+        window.TripCalculator = {
+            calculate: calculate, resolveSchedule: resolveSchedule, parseTimetable: parseTimetable,
+            gregorianToJalali: gregorianToJalali, jalaliToGregorianISO: jalaliToGregorianISO,
+            jalaliMonthLength: jalaliMonthLength
+        };
 
         /* ---------------- UI wiring ---------------- */
 
@@ -421,9 +500,10 @@
             origin: document.getElementById('tc-origin'),
             dest: document.getElementById('tc-destination'),
             time: document.getElementById('tc-time'),
-            date: document.getElementById('tc-date'),
+            year: document.getElementById('tc-year'),
+            month: document.getElementById('tc-month'),
+            day: document.getElementById('tc-day'),
             schedule: document.getElementById('tc-schedule'),
-            datalist: document.getElementById('tc-stations'),
             note: document.getElementById('tc-note'),
             result: document.getElementById('tc-result'),
             swap: document.getElementById('tc-swap'),
@@ -432,6 +512,57 @@
         };
 
         var STORE_KEY = 'timemetro-trip-last';
+
+        /* Jalali date selectors: state lives in the three selects; the
+           engine keeps receiving a Gregorian ISO string (schedule weekday
+           logic is untouched). */
+
+        function tehranTodayJalali() {
+            var iso = tehranToday().split('-');
+            return gregorianToJalali(+iso[0], +iso[1], +iso[2]) || { jy: 1404, jm: 1, jd: 1 };
+        }
+
+        function rebuildDays(preferred) {
+            var jy = parseInt(els.year.value, 10);
+            var jm = parseInt(els.month.value, 10);
+            var len = jalaliMonthLength(jy, jm);
+            var current = preferred || parseInt(els.day.value, 10) || 1;
+            if (current > len) current = len;
+            var html = '';
+            for (var d = 1; d <= len; d++) html += '<option value="' + d + '">' + faDigits(d) + '</option>';
+            els.day.innerHTML = html;
+            els.day.value = String(current);
+        }
+
+        function initDateSelectors() {
+            var t = tehranTodayJalali();
+            var years = '';
+            for (var y = t.jy - 4; y <= t.jy + 1; y++) years += '<option value="' + y + '">' + faDigits(y) + '</option>';
+            els.year.innerHTML = years;
+            var months = '';
+            for (var m = 1; m <= 12; m++) months += '<option value="' + m + '">' + JMONTHS[m - 1] + '</option>';
+            els.month.innerHTML = months;
+            els.year.value = String(t.jy);
+            els.month.value = String(t.jm);
+            rebuildDays(t.jd);
+            els.year.addEventListener('change', function () { rebuildDays(null); });
+            els.month.addEventListener('change', function () { rebuildDays(null); });
+        }
+
+        function resetDateSelectors() {
+            var t = tehranTodayJalali();
+            els.year.value = String(t.jy);
+            els.month.value = String(t.jm);
+            rebuildDays(t.jd);
+        }
+
+        function currentDateISO() {
+            var jy = parseInt(els.year.value, 10);
+            var jm = parseInt(els.month.value, 10);
+            var jd = parseInt(els.day.value, 10);
+            if (!jy || !jm || !jd) return '';
+            return jalaliToGregorianISO(jy, jm, jd);
+        }
 
         function storage() {
             try {
@@ -450,11 +581,13 @@
         function init() {
             if (!els.form) return;
             var stations = (dataset.normal && dataset.normal.stations) || [];
-            els.datalist.innerHTML = stations.map(function (s) {
-                return '<option value="' + esc(s) + '"></option>';
+            var stationOptions = '<option value="">-- انتخاب ایستگاه --</option>' + stations.map(function (s) {
+                return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
             }).join('');
+            els.origin.innerHTML = stationOptions;
+            els.dest.innerHTML = stationOptions;
             els.time.value = tehranNowHM();
-            els.date.value = tehranToday();
+            initDateSelectors();
 
             var saved = null;
             try { saved = JSON.parse(storage().getItem(STORE_KEY) || 'null'); } catch (e) { /* ignore */ }
@@ -470,7 +603,7 @@
             els.now.addEventListener('click', function () { els.time.value = tehranNowHM(); });
             els.clear.addEventListener('click', function () {
                 els.origin.value = ''; els.dest.value = '';
-                els.time.value = tehranNowHM(); els.date.value = tehranToday();
+                els.time.value = tehranNowHM(); resetDateSelectors();
                 els.schedule.value = 'auto';
                 els.note.innerHTML = ''; els.result.innerHTML = '';
             });
@@ -481,10 +614,10 @@
         function run() {
             var origin = els.origin.value.trim();
             var dest = els.dest.value.trim();
-            var dateStr = els.date.value;
+            var dateStr = currentDateISO();
             var passHM = els.time.value;
-            var sch = resolveSchedule(dateStr, els.schedule.value);
-            var data = dataset[sch.key];
+            var sch = dateStr ? resolveSchedule(dateStr, els.schedule.value) : null;
+            var data = sch ? dataset[sch.key] : null;
 
             /* pre-validation notes (engine re-validates too) */
             if (!passHM || hmToMinutes(passHM) === null) {
@@ -507,7 +640,7 @@
                 return;
             }
             if (r.status === 'invalid-station') {
-                note('<p class="tc-warn">نام ایستگاه را از فهرست انتخاب کنید؛ «' + esc(origin || '—') + '» و «' + esc(dest || '—') + '» باید در جدول زمان‌بندی موجود باشند.</p>');
+                note('<p class="tc-warn">ایستگاه مبدأ و مقصد را از فهرست انتخاب کنید؛ هر دو باید در جدول زمان‌بندی موجود باشند.</p>');
                 els.result.innerHTML = '';
                 return;
             }
