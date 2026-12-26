@@ -5,6 +5,7 @@ that apply to this repository, plus theme-era invariants).
 Exit code 0 = all checks pass.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -121,6 +122,15 @@ check("تاریخ سفر (شمسی)" in trip and "ca-persian" in trip,
       "trip-calculator.html: Jalali date selector missing")
 check("اکنون (تهران)" in trip,
       "trip-calculator.html: 'اکنون (تهران)' button label missing")
+for html_path in ("index.html", "changelog.html", "privacy.html", "terms.html",
+                  "trip-calculator.html", "404.html"):
+    html_src = read(html_path)
+    for ext_path in ("/changelog\"", "/trip-calculator\"", "/privacy\"", "/terms\""):
+        check('href="' + ext_path not in html_src,
+              html_path + ": internal page link must use .html (cPanel hosting), found " + ext_path)
+check(os.path.isfile(".htaccess") and "RewriteEngine On" in read(".htaccess")
+      and "ErrorDocument 404 /404.html" in read(".htaccess"),
+      ".htaccess: clean-URL rewrite + 404 handler missing (cPanel hosting)")
 # commercial product page: internal audit provenance wording must not appear
 check("استنتاجی" not in changelog,
       "changelog.html: audit wording 'استنتاجی' must not appear")
