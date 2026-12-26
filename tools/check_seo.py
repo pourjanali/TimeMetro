@@ -29,6 +29,7 @@ index = read("index.html")
 privacy = read("privacy.html")
 terms = read("terms.html")
 changelog = read("changelog.html")
+trip = read("trip-calculator.html")
 page404 = read("404.html")
 
 # ---- index.html -----------------------------------------------------------
@@ -46,7 +47,8 @@ check('<link rel="canonical" href="https://timemetro.ir/">' in index,
 # ---- privacy / terms / changelog -------------------------------------------
 for name, canon in (("privacy.html", "https://timemetro.ir/privacy"),
                     ("terms.html", "https://timemetro.ir/terms"),
-                    ("changelog.html", "https://timemetro.ir/changelog")):
+                    ("changelog.html", "https://timemetro.ir/changelog"),
+                    ("trip-calculator.html", "https://timemetro.ir/trip-calculator")):
     txt = read(name)
     check(len(re.findall(r"<title>.*?</title>", txt, re.S)) == 1,
           f"{name}: must have exactly one <title>")
@@ -60,7 +62,7 @@ for name, canon in (("privacy.html", "https://timemetro.ir/privacy"),
 # ---- all pages: lang/dir, fonts, JSON-LD, ids, alts -----------------------
 for name, txt in (("index.html", index), ("privacy.html", privacy),
                   ("terms.html", terms), ("changelog.html", changelog),
-                  ("404.html", page404)):
+                  ("trip-calculator.html", trip), ("404.html", page404)):
     if not txt:
         continue
     if name != "404.html":  # 404 is noindex
@@ -95,6 +97,24 @@ for b in re.findall(
         json.loads(b)
     except Exception as e:  # noqa: BLE001
         errors.append(f"changelog.html: invalid JSON-LD: {e}")
+# trip-calculator: validate JSON-LD if the page ships one
+for b in re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', trip, re.S):
+    try:
+        json.loads(b)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"trip-calculator.html: invalid JSON-LD: {e}")
+# shared timetable dataset: single source for schedule + trip calculator
+check((ROOT / "timetable.js").exists(), "timetable.js (shared dataset) missing")
+check('src="/timetable.js"' in index,
+      "index.html: timetable.js script reference missing")
+check("window.TIMETABLE.normal" in index and "window.TIMETABLE.holiday" in index,
+      "index.html: csvData consts must read from the shared timetable dataset")
+# trip-calculator must mount the shared dataset and stay engine-consistent
+check("window.TIMETABLE" in trip,
+      "trip-calculator.html: shared timetable dataset reference missing")
+check("محاسبه زمان رسیدن" in trip,
+      "trip-calculator.html: calculate action label missing")
 # commercial product page: internal audit provenance wording must not appear
 check("استنتاجی" not in changelog,
       "changelog.html: audit wording 'استنتاجی' must not appear")
@@ -110,8 +130,9 @@ check("sitemap:" in robots.lower(), "robots.txt: missing sitemap line")
 sitemap = read("sitemap.xml")
 locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
 allowed = {"https://timemetro.ir/", "https://timemetro.ir/privacy",
-           "https://timemetro.ir/terms", "https://timemetro.ir/changelog"}
-check(set(locs) <= allowed and len(locs) == 4,
+           "https://timemetro.ir/terms", "https://timemetro.ir/changelog",
+           "https://timemetro.ir/trip-calculator"}
+check(set(locs) <= allowed and len(locs) == 5,
       f"sitemap.xml: unexpected URLs {sorted(set(locs) - allowed)}")
 
 redirects = read("_redirects")
@@ -121,6 +142,8 @@ check("/terms.html /terms 301" in redirects,
       "_redirects: missing terms 301")
 check("/changelog.html /changelog 301" in redirects,
       "_redirects: missing changelog 301")
+check("/trip-calculator.html /trip-calculator 301" in redirects,
+      "_redirects: missing trip-calculator 301")
 check("/index.html / 301" in redirects,
       "_redirects: missing index 301")
 

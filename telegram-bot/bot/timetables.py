@@ -1,4 +1,4 @@
-"""AUTO-GENERATED from index.html — do not edit by hand.
+"""AUTO-GENERATED from timetable.js — do not edit by hand.
 Regenerate with: python tools/generate_timetables.py
 """
 

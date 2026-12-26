@@ -1,9 +1,9 @@
 """
 Timetable data loader.
 
-Reads the embedded CSV strings (csvDataNormal / csvDataHoliday) from the
-TimeMetro index.html — the single source of truth used by the web app —
-and parses them into structured timetable objects.
+Reads the embedded timetable CSV strings from the TimeMetro repo — the
+shared single source of truth is timetable.js (used by index.html and
+trip-calculator.html) — and parses them into structured timetable objects.
 """
 
 from __future__ import annotations
@@ -12,8 +12,16 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Default location: repo root / index.html (this package lives in telegram-bot/bot/)
-_DEFAULT_INDEX = Path(__file__).resolve().parent.parent.parent / "index.html"
+# Default locations: repo root / timetable.js (single source), with
+# index.html kept as a legacy fallback (this package lives in telegram-bot/bot/)
+_ROOT = Path(__file__).resolve().parent.parent.parent
+_DEFAULT_TIMETABLE = _ROOT / "timetable.js"
+_DEFAULT_INDEX = _ROOT / "index.html"
+
+_TIMETABLE_PATTERN = {
+    "normal": re.compile(r"normal:\s*`(.*?)`", re.DOTALL),
+    "holiday": re.compile(r"holiday:\s*`(.*?)`", re.DOTALL),
+}
 
 _CSV_PATTERN = {
     "normal": re.compile(r"const\s+csvDataNormal\s*=\s*`(.*?)`;", re.DOTALL),
@@ -100,21 +108,34 @@ def load_metro_data(index_path: Path | None = None) -> MetroData:
     Load and parse both timetables.
 
     Priority:
-      1. explicit index_path / TIMEMETRO_INDEX_PATH-style argument
-      2. repo-root index.html (local development — single source of truth)
-      3. bot/timetables.py (serverless Worker — index.html is not bundled)
+      1. explicit index_path argument (legacy — index.html/csvData consts)
+      2. repo-root timetable.js (the shared single source of truth)
+      3. repo-root index.html (legacy fallback)
+      4. bot/timetables.py (serverless Worker — timetable.js is not bundled)
     """
     html: str | None = None
-    path = index_path or _DEFAULT_INDEX
-    if path.exists():
-        html = path.read_text(encoding="utf-8")
-        source = str(path)
-    else:
+    patterns = _CSV_PATTERN
+
+    if index_path is not None and index_path.exists():
+        html = index_path.read_text(encoding="utf-8")
+        source = str(index_path)
+
+    if html is None and _DEFAULT_TIMETABLE.exists():
+        html = _DEFAULT_TIMETABLE.read_text(encoding="utf-8")
+        source = str(_DEFAULT_TIMETABLE)
+        patterns = _TIMETABLE_PATTERN
+
+    if html is None and _DEFAULT_INDEX.exists():
+        html = _DEFAULT_INDEX.read_text(encoding="utf-8")
+        source = str(_DEFAULT_INDEX)
+
+    if html is None:
         try:
             from . import timetables  # auto-generated module
         except ImportError as exc:
             raise FileNotFoundError(
-                f"Neither {path} nor bot/timetables.py found. "
+                f"Neither {_DEFAULT_TIMETABLE}, {_DEFAULT_INDEX} nor "
+                "bot/timetables.py found. "
                 "Run: python tools/generate_timetables.py"
             ) from exc
         html = (
@@ -124,11 +145,11 @@ def load_metro_data(index_path: Path | None = None) -> MetroData:
         source = "bot/timetables.py"
 
     parsed: dict[str, DayTimetable] = {}
-    for key, pattern in _CSV_PATTERN.items():
+    for key, pattern in patterns.items():
         match = pattern.search(html)
         if not match:
             raise FileNotFoundError(
-                f"Could not find csvData{key.capitalize()} in {source}"
+                f"Could not find timetable {key!r} entry in {source}"
             )
         parsed[key] = _parse_csv(match.group(1))
 

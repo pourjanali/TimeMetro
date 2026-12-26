@@ -1,9 +1,10 @@
 """
-Generate bot/timetables.py from index.html.
+Generate bot/timetables.py from timetable.js.
 
-The Cloudflare Worker cannot read index.html at runtime (it is not bundled),
+The Cloudflare Worker cannot read timetable.js at runtime (it is not bundled),
 so we embed the CSV strings in a Python module. Run this after updating
-csvDataNormal / csvDataHoliday in index.html:
+the normal / holiday timetable strings in timetable.js (the shared single
+source used by index.html and trip-calculator.html):
 
     python tools/generate_timetables.py
 """
@@ -15,12 +16,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INDEX = ROOT / "index.html"
+INDEX = ROOT / "timetable.js"
 OUT = ROOT / "telegram-bot" / "bot" / "timetables.py"
 
 PATTERNS = {
-    "CSV_NORMAL": re.compile(r"const\s+csvDataNormal\s*=\s*`(.*?)`;", re.DOTALL),
-    "CSV_HOLIDAY": re.compile(r"const\s+csvDataHoliday\s*=\s*`(.*?)`;", re.DOTALL),
+    "CSV_NORMAL": re.compile(r"normal:\s*`(.*?)`", re.DOTALL),
+    "CSV_HOLIDAY": re.compile(r"holiday:\s*`(.*?)`", re.DOTALL),
 }
 
 
@@ -41,7 +42,7 @@ def main() -> int:
         return f'"""\n{s}"""'
 
     content = (
-        '"""AUTO-GENERATED from index.html — do not edit by hand.\n'
+        '"""AUTO-GENERATED from timetable.js — do not edit by hand.\n'
         "Regenerate with: python tools/generate_timetables.py\n"
         '"""\n\n'
         f"CSV_NORMAL = {fence(blocks['CSV_NORMAL'])}\n\n"

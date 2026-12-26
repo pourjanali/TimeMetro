@@ -10,6 +10,9 @@
 /changelog
   Link: <https://timemetro.ir/changelog>; rel="canonical"
 
+/trip-calculator
+  Link: <https://timemetro.ir/trip-calculator>; rel="canonical"
+
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

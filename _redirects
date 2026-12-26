@@ -6,6 +6,7 @@
 /privacy.html /privacy 301
 /terms.html /terms 301
 /changelog.html /changelog 301
+/trip-calculator.html /trip-calculator 301
 
 # Redirect index.html to root
 /index.html / 301
