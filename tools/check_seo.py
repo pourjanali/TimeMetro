@@ -115,6 +115,12 @@ check("window.TIMETABLE" in trip,
       "trip-calculator.html: shared timetable dataset reference missing")
 check("محاسبه زمان رسیدن" in trip,
       "trip-calculator.html: calculate action label missing")
+check('<select id="tc-origin">' in trip and '<select id="tc-destination">' in trip,
+      "trip-calculator.html: station selectors must be native selects")
+check("تاریخ سفر (شمسی)" in trip and "ca-persian" in trip,
+      "trip-calculator.html: Jalali date selector missing")
+check("اکنون (تهران)" in trip,
+      "trip-calculator.html: 'اکنون (تهران)' button label missing")
 # commercial product page: internal audit provenance wording must not appear
 check("استنتاجی" not in changelog,
       "changelog.html: audit wording 'استنتاجی' must not appear")
