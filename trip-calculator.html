@@ -72,8 +72,42 @@
             color: var(--c-text); font-size: .95rem;
         }
         .tc-field input:focus, .tc-field select:focus { outline: 3px solid var(--c-focus); outline-offset: 1px; border-color: var(--c-cta-1); }
-        .tc-date-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: .4rem; }
-        .tc-date-row select { padding: .6rem .5rem; font-size: .88rem; }
+        .tc-time-row, .tc-date-wrap { position: relative; }
+        .tc-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; }
+        .tc-colon { font-weight: 700; color: var(--c-text-3); }
+        .tc-date-trigger {
+            width: 100%; padding: .8rem .95rem; border-radius: .75rem; text-align: start;
+            border: 1px solid var(--c-control-border); background: var(--c-surface-2);
+            color: var(--c-text); font-size: .95rem; font-family: 'Estedad', sans-serif; cursor: pointer;
+        }
+        .tc-date-trigger:hover { border-color: var(--c-border-strong); }
+        .tc-date-trigger[aria-expanded="true"] { border-color: var(--c-cta-1); }
+        .tc-calendar {
+            position: absolute; top: calc(100% + .4rem); inset-inline-start: 0; z-index: 60;
+            width: min(320px, 100%); padding: .7rem; border-radius: .75rem;
+            border: 1px solid var(--c-border); background: var(--c-surface);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+        }
+        .tc-cal-head { display: flex; align-items: center; justify-content: space-between; gap: .3rem; margin-bottom: .5rem; }
+        .tc-cal-title { font-size: .95rem; font-weight: 700; color: var(--c-text); }
+        .tc-cal-nav { width: 2rem; height: 2rem; border-radius: .5rem; border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text-2); font-size: 1rem; line-height: 1; cursor: pointer; }
+        .tc-cal-nav:hover { background: var(--c-surface-3); color: var(--c-text); }
+        .tc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .15rem; }
+        .tc-cal-dow { text-align: center; font-size: .68rem; color: var(--c-text-3); padding: .25rem 0; }
+        .tc-cal-dow.tc-fri { color: var(--c-orange); }
+        .tc-cal-day {
+            padding: .38rem 0; border: 1px solid transparent; border-radius: .45rem;
+            background: transparent; color: var(--c-text); font-size: .82rem;
+            font-family: 'Estedad', sans-serif; cursor: pointer; text-align: center;
+        }
+        .tc-cal-day:hover { background: var(--c-surface-2-50); }
+        .tc-cal-day.tc-fri { color: var(--c-orange); }
+        .tc-cal-day.tc-today { border-color: var(--c-cta-1); }
+        .tc-cal-day.tc-sel { background: var(--c-cta-1); color: #fff; font-weight: 700; }
+        .tc-cal-day.tc-empty { visibility: hidden; pointer-events: none; }
+        .tc-cal-foot { margin-top: .5rem; text-align: center; }
+        .tc-cal-today-btn { padding: .4rem .9rem; border-radius: .5rem; border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text-2); font-size: .8rem; font-family: 'Estedad', sans-serif; cursor: pointer; }
+        .tc-cal-today-btn:hover { background: var(--c-surface-3); color: var(--c-text); }
         .tc-grid-2 { display: grid; grid-template-columns: 1fr; gap: .9rem 1rem; }
         @media (min-width: 640px) { .tc-grid-2 { grid-template-columns: 1fr 1fr; } }
         .tc-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; align-items: center; }
@@ -158,15 +192,18 @@
                         <select id="tc-destination"></select>
                     </div>
                     <div class="tc-field">
-                        <label for="tc-time">ساعت حضور در مبدأ</label>
-                        <input id="tc-time" type="time" required>
+                        <label for="tc-hour">ساعت حضور در مبدأ</label>
+                        <div class="tc-time-row">
+                            <select id="tc-hour" aria-label="ساعت (۲۴ ساعته)"></select>
+                            <span class="tc-colon" aria-hidden="true">:</span>
+                            <select id="tc-minute" aria-label="دقیقه"></select>
+                        </div>
                     </div>
                     <div class="tc-field">
-                        <label for="tc-year">تاریخ سفر (شمسی)</label>
-                        <div class="tc-date-row">
-                            <select id="tc-day" aria-label="روز"></select>
-                            <select id="tc-month" aria-label="ماه"></select>
-                            <select id="tc-year" aria-label="سال"></select>
+                        <label for="tc-date">تاریخ سفر (شمسی)</label>
+                        <div class="tc-date-wrap">
+                            <button type="button" id="tc-date" class="tc-date-trigger" aria-haspopup="dialog" aria-expanded="false">—</button>
+                            <div id="tc-calendar" class="tc-calendar" role="dialog" aria-label="انتخاب تاریخ شمسی" hidden></div>
                         </div>
                     </div>
                     <div class="tc-field">
@@ -295,6 +332,15 @@
             } catch (e) { return faStr(dateStr); }
         }
 
+        /* Long Jalali label for a Gregorian ISO date: «۱۰ دی ۱۴۰۵» */
+        function jalaliLongLabel(dateStr) {
+            var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+            if (!p) return faStr(String(dateStr || ''));
+            var j = gregorianToJalali(+p[1], +p[2], +p[3]);
+            if (!j) return faStr(dateStr);
+            return faDigits(j.jd) + ' ' + JMONTHS[j.jm - 1] + ' ' + faDigits(j.jy);
+        }
+
         /* ---------------- Jalali (شمسی) date selector ----------------
            Conversions use the browser's ICU Persian calendar (Intl with
            ca-persian) — the SAME engine that renders fa-IR dates elsewhere,
@@ -351,6 +397,11 @@
 
         function gregorianToJalali(gy, gm, gd) {
             return persianPartsFromUTC(gy, gm, gd);
+        }
+
+        function tehranTodayJalali() {
+            var iso = tehranToday().split('-');
+            return gregorianToJalali(+iso[0], +iso[1], +iso[2]) || { jy: 1404, jm: 1, jd: 1 };
         }
 
         function jalaliMonthLength(jy, jm) {
@@ -499,10 +550,10 @@
             form: document.getElementById('tc-form'),
             origin: document.getElementById('tc-origin'),
             dest: document.getElementById('tc-destination'),
-            time: document.getElementById('tc-time'),
-            year: document.getElementById('tc-year'),
-            month: document.getElementById('tc-month'),
-            day: document.getElementById('tc-day'),
+            hour: document.getElementById('tc-hour'),
+            minute: document.getElementById('tc-minute'),
+            dateBtn: document.getElementById('tc-date'),
+            calendar: document.getElementById('tc-calendar'),
             schedule: document.getElementById('tc-schedule'),
             note: document.getElementById('tc-note'),
             result: document.getElementById('tc-result'),
@@ -513,55 +564,156 @@
 
         var STORE_KEY = 'timemetro-trip-last';
 
-        /* Jalali date selectors: state lives in the three selects; the
-           engine keeps receiving a Gregorian ISO string (schedule weekday
-           logic is untouched). */
+        /* ---------------- 24-hour time selectors ----------------
+           Native <input type="time"> follows the browser locale for its
+           visible format (an en-US browser shows 02:49 PM), so the clock is
+           built from two explicit selects: fixed 00–23 / 00–59, Persian
+           digits, always 24-hour in every browser and locale. */
 
-        function tehranTodayJalali() {
-            var iso = tehranToday().split('-');
-            return gregorianToJalali(+iso[0], +iso[1], +iso[2]) || { jy: 1404, jm: 1, jd: 1 };
+        var CAL_DOW_LABELS = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function populateTimeSelectors(hm) {
+            var hours = '', minutes = '';
+            for (var h = 0; h < 24; h++) hours += '<option value="' + pad2(h) + '">' + faDigits(pad2(h)) + '</option>';
+            for (var m = 0; m < 60; m++) minutes += '<option value="' + pad2(m) + '">' + faDigits(pad2(m)) + '</option>';
+            els.hour.innerHTML = hours;
+            els.minute.innerHTML = minutes;
+            setTimeValue(hm);
         }
 
-        function rebuildDays(preferred) {
-            var jy = parseInt(els.year.value, 10);
-            var jm = parseInt(els.month.value, 10);
-            var len = jalaliMonthLength(jy, jm);
-            var current = preferred || parseInt(els.day.value, 10) || 1;
-            if (current > len) current = len;
-            var html = '';
-            for (var d = 1; d <= len; d++) html += '<option value="' + d + '">' + faDigits(d) + '</option>';
-            els.day.innerHTML = html;
-            els.day.value = String(current);
+        function setTimeValue(hm) {
+            var v = hmToMinutes(hm);
+            if (v === null) v = 0;
+            els.hour.value = pad2(Math.floor(v / 60));
+            els.minute.value = pad2(v % 60);
+        }
+
+        function getTimeValue() {
+            var h = parseInt(els.hour.value, 10);
+            var m = parseInt(els.minute.value, 10);
+            if (isNaN(h) || isNaN(m)) return '';
+            return pad2(h) + ':' + pad2(m);
+        }
+
+        /* ---------------- Jalali calendar popover ---------------- */
+
+        var calState = { viewJy: 0, viewJm: 0, selJy: 0, selJm: 0, selJd: 0 };
+
+        function calToday() { return tehranTodayJalali(); }
+
+        function calSelectedLabel() {
+            var iso = jalaliToGregorianISO(calState.selJy, calState.selJm, calState.selJd);
+            var wd = iso ? tehranWeekdayFa(iso) : '';
+            return faDigits(calState.selJd) + ' ' + JMONTHS[calState.selJm - 1] + ' ' +
+                faDigits(calState.selJy) + (wd ? ' (' + wd + ')' : '');
+        }
+
+        function persianDowOfJalali(jy, jm, jd) {
+            var iso = jalaliToGregorianISO(jy, jm, jd);
+            if (!iso) return 0;
+            var js = new Date(iso + 'T12:00:00Z').getUTCDay();   // 0=Sun … 6=Sat
+            return (js + 1) % 7;                                  // 0=شنبه … 6=جمعه
+        }
+
+        function renderTrigger() {
+            els.dateBtn.textContent = calSelectedLabel();
+        }
+
+        function renderCalendar() {
+            var firstDow = persianDowOfJalali(calState.viewJy, calState.viewJm, 1);
+            var len = jalaliMonthLength(calState.viewJy, calState.viewJm);
+            var t = calToday();
+            var html = '<div class="tc-cal-head">' +
+                '<button type="button" class="tc-cal-nav" data-act="prev" aria-label="ماه قبل">›</button>' +
+                '<span class="tc-cal-title">' + JMONTHS[calState.viewJm - 1] + ' ' + faDigits(calState.viewJy) + '</span>' +
+                '<button type="button" class="tc-cal-nav" data-act="next" aria-label="ماه بعد">‹</button>' +
+                '</div><div class="tc-cal-grid">';
+            for (var w = 0; w < 7; w++) {
+                html += '<span class="tc-cal-dow' + (w === 6 ? ' tc-fri' : '') + '">' + CAL_DOW_LABELS[w] + '</span>';
+            }
+            for (var b = 0; b < firstDow; b++) html += '<button type="button" class="tc-cal-day tc-empty" tabindex="-1"></button>';
+            for (var d = 1; d <= len; d++) {
+                var cls = 'tc-cal-day';
+                if (calState.viewJy === t.jy && calState.viewJm === t.jm && d === t.jd) cls += ' tc-today';
+                if (calState.viewJy === calState.selJy && calState.viewJm === calState.selJm && d === calState.selJd) cls += ' tc-sel';
+                html += '<button type="button" class="' + cls + '" data-day="' + d + '">' + faDigits(d) + '</button>';
+            }
+            html += '</div><div class="tc-cal-foot">' +
+                '<button type="button" class="tc-cal-today-btn" data-act="today">امروز</button></div>';
+            els.calendar.innerHTML = html;
+        }
+
+        function calShiftMonth(delta) {
+            var m = calState.viewJm + delta;
+            if (m < 1) { m = 12; calState.viewJy--; }
+            if (m > 12) { m = 1; calState.viewJy++; }
+            calState.viewJm = m;
+            renderCalendar();
+        }
+
+        function calSelect(jy, jm, jd) {
+            calState.selJy = jy; calState.selJm = jm; calState.selJd = jd;
+            renderTrigger();
+            els.calendar.hidden = true;
+            els.dateBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function calToggle(open) {
+            var show = typeof open === 'boolean' ? open : els.calendar.hidden;
+            if (show) { renderCalendar(); }
+            els.calendar.hidden = !show;
+            els.dateBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
         }
 
         function initDateSelectors() {
-            var t = tehranTodayJalali();
-            var years = '';
-            for (var y = t.jy - 4; y <= t.jy + 1; y++) years += '<option value="' + y + '">' + faDigits(y) + '</option>';
-            els.year.innerHTML = years;
-            var months = '';
-            for (var m = 1; m <= 12; m++) months += '<option value="' + m + '">' + JMONTHS[m - 1] + '</option>';
-            els.month.innerHTML = months;
-            els.year.value = String(t.jy);
-            els.month.value = String(t.jm);
-            rebuildDays(t.jd);
-            els.year.addEventListener('change', function () { rebuildDays(null); });
-            els.month.addEventListener('change', function () { rebuildDays(null); });
+            var t = calToday();
+            calState.viewJy = t.jy; calState.viewJm = t.jm;
+            calState.selJy = t.jy; calState.selJm = t.jm; calState.selJd = t.jd;
+            renderTrigger();
+            els.dateBtn.addEventListener('click', function () { calToggle(); });
+            els.calendar.addEventListener('click', function (ev) {
+                var target = ev.target;
+                if (!target || typeof target.getAttribute !== 'function') return;
+                var act = target.getAttribute('data-act');
+                if (act === 'prev') return calShiftMonth(-1);
+                if (act === 'next') return calShiftMonth(1);
+                if (act === 'today') {
+                    var td = calToday();
+                    calState.viewJy = td.jy; calState.viewJm = td.jm;
+                    return calSelect(td.jy, td.jm, td.jd);
+                }
+                var day = parseInt(target.getAttribute('data-day'), 10);
+                if (!isNaN(day)) calSelect(calState.viewJy, calState.viewJm, day);
+            });
+            /* close on outside click / Esc (guarded for exotic environments) */
+            document.addEventListener('click', function (ev) {
+                if (els.calendar.hidden) return;
+                var t = ev && ev.target;
+                if (!t || typeof t.getAttribute !== 'function') return;
+                if (t === els.dateBtn || t === els.calendar) return;
+                els.calendar.hidden = true;
+                els.dateBtn.setAttribute('aria-expanded', 'false');
+            });
+            document.addEventListener('keydown', function (ev) {
+                if (ev && ev.key === 'Escape' && !els.calendar.hidden) {
+                    els.calendar.hidden = true;
+                    els.dateBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
         }
 
         function resetDateSelectors() {
-            var t = tehranTodayJalali();
-            els.year.value = String(t.jy);
-            els.month.value = String(t.jm);
-            rebuildDays(t.jd);
+            var t = calToday();
+            calState.viewJy = t.jy; calState.viewJm = t.jm;
+            calState.selJy = t.jy; calState.selJm = t.jm; calState.selJd = t.jd;
+            renderTrigger();
         }
 
         function currentDateISO() {
-            var jy = parseInt(els.year.value, 10);
-            var jm = parseInt(els.month.value, 10);
-            var jd = parseInt(els.day.value, 10);
-            if (!jy || !jm || !jd) return '';
-            return jalaliToGregorianISO(jy, jm, jd);
+            if (!calState.selJy || !calState.selJm || !calState.selJd) return '';
+            return jalaliToGregorianISO(calState.selJy, calState.selJm, calState.selJd);
         }
 
         function storage() {
@@ -586,7 +738,7 @@
             }).join('');
             els.origin.innerHTML = stationOptions;
             els.dest.innerHTML = stationOptions;
-            els.time.value = tehranNowHM();
+            populateTimeSelectors(tehranNowHM());
             initDateSelectors();
 
             var saved = null;
@@ -600,10 +752,10 @@
             els.swap.addEventListener('click', function () {
                 var t = els.origin.value; els.origin.value = els.dest.value; els.dest.value = t;
             });
-            els.now.addEventListener('click', function () { els.time.value = tehranNowHM(); });
+            els.now.addEventListener('click', function () { setTimeValue(tehranNowHM()); });
             els.clear.addEventListener('click', function () {
                 els.origin.value = ''; els.dest.value = '';
-                els.time.value = tehranNowHM(); resetDateSelectors();
+                setTimeValue(tehranNowHM()); resetDateSelectors();
                 els.schedule.value = 'auto';
                 els.note.innerHTML = ''; els.result.innerHTML = '';
             });
@@ -615,7 +767,7 @@
             var origin = els.origin.value.trim();
             var dest = els.dest.value.trim();
             var dateStr = currentDateISO();
-            var passHM = els.time.value;
+            var passHM = getTimeValue();
             var sch = dateStr ? resolveSchedule(dateStr, els.schedule.value) : null;
             var data = sch ? dataset[sch.key] : null;
 
@@ -697,7 +849,7 @@
             html += detail('مدت سفر در قطار', faStr(String(r.duration)) + ' دقیقه');
             html += detail('ایستگاه‌های میانی', faStr(String(r.intermediates)) + ' ایستگاه');
             html += detail('جهت حرکت', esc(r.header));
-            html += detail('برنامه و تاریخ', esc(sch.label) + ' · ' + esc(tehranDateFa(dateStr)) + (tehranWeekdayFa(dateStr) ? ' (' + esc(tehranWeekdayFa(dateStr)) + ')' : ''));
+            html += detail('برنامه و تاریخ', esc(sch.label) + ' · ' + esc(jalaliLongLabel(dateStr)) + (tehranWeekdayFa(dateStr) ? ' (' + esc(tehranWeekdayFa(dateStr)) + ')' : ''));
             html += '</dl>';
 
             html += '<p class="tc-section-title">قطارهای در دسترس</p>';
