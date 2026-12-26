@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    var TIMEMETRO_VERSION = '2.2.0';
+    var TIMEMETRO_VERSION = '2.3.0';
 
     function toPersianDigits(value) {
         var digits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];

@@ -474,6 +474,17 @@
         return '';
     }
 
+    /* One-line chip tooltip: current temp, condition (+precip note), feels-like,
+       freshness — the same strings the details popover shows. */
+    function chipTitle(entry, c, cond, note) {
+        return [
+            t.currentTemp + ' ' + t.city + ': ' + fmtDeg(c.temperature_2m),
+            cond.label + (note ? ' (' + note + ')' : ''),
+            t.feels + ': ' + fmtDeg(c.apparent_temperature),
+            updatedLine(entry)
+        ].join(' · ');
+    }
+
     function render(entry) {
         if (!mount) return;
         var d = entry.data;
@@ -481,12 +492,25 @@
         var dy = d.daily;
         var cond = describe(c.weather_code, c.is_day);
         var note = precipNote(c);
+        var title = chipTitle(entry, c, cond, note);
 
-        var html = '<div class="tmw-card">';
+        /* A) Minimal header chip — icon + current temperature only; a native
+           tooltip carries the one-line summary. Full details in the popover. */
+        var html = '<button type="button" class="tmw-chip" aria-haspopup="dialog"' +
+            ' aria-expanded="false" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
+            '<span class="tmw-chip-ico" aria-hidden="true">' + iconHtml(cond.icon) + '</span>' +
+            '<span class="tmw-chip-temp">' + fmtDegShort(c.temperature_2m) + '</span>' +
+            '</button>';
+
+        /* B) Details popover — the same content blocks as the former card
+           (freshness, current conditions, details, attribution): nothing
+           invented, nothing removed, terminology unchanged. */
+        html += '<div class="tmw-pop" role="dialog" aria-label="' + esc(t.city + ' — ' + t.detailsTitle) + '" hidden>';
+        html += '<div class="tmw-card">';
 
         html += '<p class="tmw-updated">' + esc(updatedLine(entry)) + '</p>';
 
-        /* A) Current conditions — the primary, visually dominant section */
+        /* Current conditions — the primary, visually dominant section */
         html += '<div class="tmw-hero">';
         html += '<div class="tmw-icon">' + iconHtml(cond.icon) + '</div>';
         html += '<div class="tmw-cityblock">' +
@@ -503,7 +527,7 @@
             '<p class="tmw-feels">' + esc(t.feels) + ': ' + fmtDeg(c.apparent_temperature) + '</p></div>';
         html += '</div>';
 
-        /* B) Details — compact secondary metrics, each with label + unit */
+        /* Details — compact secondary metrics, each with label + unit */
         html += '<p class="tmw-sub">' + esc(t.detailsTitle) + '</p>';
         html += '<div class="tmw-details">';
         html += detail('drop', t.humidity, fmtNum(c.relative_humidity_2m, 0) + '٪');
@@ -516,10 +540,53 @@
         html += '<p class="tmw-foot">' + esc(t.attribution) +
             ' <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>';
 
-        html += '</div>';
+        html += '</div></div>';
 
         mount.hidden = false;
         mount.innerHTML = html;
+    }
+
+    /* ---------------- Chip ↔ popover behaviour ----------------
+       Bound ONCE per mount (not per render): re-renders replace
+       mount.innerHTML but never duplicate listeners. */
+
+    function chipOf() { return mount.querySelector('.tmw-chip'); }
+    function popOf() { return mount.querySelector('.tmw-pop'); }
+
+    function closePopover() {
+        var pop = popOf();
+        var chip = chipOf();
+        if (pop && !pop.hidden) pop.hidden = true;
+        if (chip) chip.setAttribute('aria-expanded', 'false');
+    }
+
+    function togglePopover() {
+        var pop = popOf();
+        var chip = chipOf();
+        if (!pop || !chip) return;
+        var show = pop.hidden;
+        pop.hidden = !show;
+        chip.setAttribute('aria-expanded', show ? 'true' : 'false');
+    }
+
+    function bindChipBehaviour() {
+        /* clicks inside the mount: chip toggles, popover stays, backdrop closes */
+        mount.addEventListener('click', function (ev) {
+            var target = ev && ev.target;
+            if (!target || typeof target.closest !== 'function') return;
+            if (target.closest('.tmw-chip')) return togglePopover();
+            if (target.closest('.tmw-pop')) return;
+            closePopover();
+        });
+        /* click anywhere outside the widget closes the popover */
+        document.addEventListener('click', function (ev) {
+            var target = ev && ev.target;
+            if (target && mount.contains(target)) return;
+            closePopover();
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev && ev.key === 'Escape') closePopover();
+        });
     }
 
     /* ---------------- Lifecycle ---------------- */
@@ -539,6 +606,8 @@
     function init() {
         mount = document.getElementById(MOUNT_ID);
         if (!mount) return;
+
+        bindChipBehaviour();
 
         var cached = readCache();
         if (cached) render(cached);                 // instant paint from cache (no layout flash)

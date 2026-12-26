@@ -131,13 +131,23 @@ for html_path in ("index.html", "changelog.html", "privacy.html", "terms.html",
 check(os.path.isfile(".htaccess") and "RewriteEngine On" in read(".htaccess")
       and "ErrorDocument 404 /404.html" in read(".htaccess"),
       ".htaccess: clean-URL rewrite + 404 handler missing (cPanel hosting)")
+theme_css = read("theme.css")
+_used_hover_texts = set()
+for _hp in ("index.html", "changelog.html", "privacy.html", "terms.html",
+            "trip-calculator.html", "404.html"):
+    _used_hover_texts.update(re.findall(r'hover:text-([a-z]+)', read(_hp)))
+for _color in sorted(_used_hover_texts):
+    check(".hover\\:text-" + _color + ":hover" in theme_css,
+          "theme.css: hover:text-" + _color + " is used in HTML but has no CSS rule")
 # commercial product page: internal audit provenance wording must not appear
 check("استنتاجی" not in changelog,
       "changelog.html: audit wording 'استنتاجی' must not appear")
 check("نمایش‌داده‌شده در فوتر" not in changelog,
       "changelog.html: audit wording 'نمایش‌داده‌شده در فوتر' must not appear")
 check("Open-Meteo" in changelog,
-      "changelog.html: Open-Meteo weather widget must be documented in 2.2.0")
+      "changelog.html: Open-Meteo weather widget must be documented")
+check("محاسبه‌گر سفر" in changelog and "نسخه ۲.۲.۰" in changelog,
+      "changelog.html: 2.3.0 trip-calculator entry + demoted 2.2.0 section missing")
 
 # ---- robots.txt / sitemap / redirects / app.js ----------------------------
 robots = read("robots.txt")
@@ -168,8 +178,8 @@ check((ROOT / "app.js").exists(), "app.js must exist")
 # ---- version single source of truth ----------------------------------------
 versionjs = read("version.js")
 m = re.search(r"TIMEMETRO_VERSION\s*=\s*['\"]([^'\"]+)['\"]", versionjs)
-check(bool(m) and m.group(1) == "2.2.0",
-      "version.js: TIMEMETRO_VERSION must be '2.2.0'")
+check(bool(m) and m.group(1) == "2.3.0",
+      "version.js: TIMEMETRO_VERSION must be '2.3.0'")
 for name, txt in (("index.html", index), ("changelog.html", changelog)):
     check('src="/version.js"' in txt, f"{name}: version.js script missing")
     check("data-timemetro-version" in txt,
@@ -178,10 +188,10 @@ check(re.search(r"نسخه\s*[0-9۰-۹]", index) is None,
       "index.html: hardcoded version number found (must come from version.js)")
 pyproject = read("telegram-bot/pyproject.toml")
 bot_init = read("telegram-bot/bot/__init__.py")
-check('version = "2.2.0"' in pyproject,
-      "telegram-bot/pyproject.toml: version must be 2.2.0")
-check('__version__ = "2.2.0"' in bot_init,
-      "telegram-bot/bot/__init__.py: __version__ must be 2.2.0")
+check('version = "2.3.0"' in pyproject,
+      "telegram-bot/pyproject.toml: version must be 2.3.0")
+check('__version__ = "2.3.0"' in bot_init,
+      "telegram-bot/bot/__init__.py: __version__ must be 2.3.0")
 
 # ---- weather widget (Tabriz-only, Open-Meteo) ------------------------------
 weatherjs = read("weather.js")
@@ -197,6 +207,15 @@ check("timemetro-weather-v1" in weatherjs,
       "weather.js: versioned cache key missing")
 check('id="timemetro-weather"' in index,
       "index.html: weather widget mount missing")
+check(index.index('<header') < index.index('id="timemetro-weather"'),
+      "index.html: weather mount must live in the header (chip), not the main flow")
+check("<!-- Weather widget: always Tabriz" not in index,
+      "index.html: old main-view weather section must be removed")
+check(".tmw-chip {" in index and ".tmw-pop" in index,
+      "index.html: weather chip/popover CSS missing")
+check("tmw-chip" in weatherjs and "tmw-pop" in weatherjs and "aria-expanded" in weatherjs
+      and "aria-haspopup" in weatherjs,
+      "weather.js: minimal chip + popover markup/a11y attributes missing")
 check('src="/weather.js"' in index,
       "index.html: weather.js script missing")
 # Persian UX terminology baseline (audit locks)

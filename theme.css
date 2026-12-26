@@ -226,6 +226,7 @@ select optgroup {
 .hover\:text-info:hover    { color: var(--c-info); }
 .hover\:text-success:hover { color: var(--c-success); }
 .hover\:text-purple:hover  { color: var(--c-purple); }
+.hover\:text-warning:hover { color: var(--c-warning); }
 
 /* ============================================================================
    Semantic utilities — borders
