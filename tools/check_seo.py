@@ -226,6 +226,9 @@ check(".hdr-brand { flex: 0 0 100%; justify-content: center; }" in index
       and ".hdr-controls { display: contents; }" in index
       and ".tmw-pop { inset-inline-end: auto; left: 50%; transform: translateX(-50%); }" in index,
       "index.html: mobile header status-row redesign (brand row + compact clock/weather/theme row + centered popover) missing")
+check("#timemetro-weather { position: static; }" in index
+      and index.index(".tmw-pop {") < index.index("#timemetro-weather { position: static; }"),
+      "index.html: mobile weather media block must come AFTER base .tmw-pop and detach the mount from the chip anchor")
 check("<!-- Weather widget: always Tabriz" not in index,
       "index.html: old main-view weather section must be removed")
 check(".tmw-chip {" in index and ".tmw-pop" in index,

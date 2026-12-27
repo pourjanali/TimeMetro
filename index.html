@@ -137,9 +137,6 @@
             .hdr-clockbox { padding: .5rem 1.1rem; }
             #live-clock { font-size: 1.15rem; }
             #persian-date { font-size: .78rem; margin-top: .15rem; }
-            .tmw-chip { padding: .45rem .7rem; gap: .4rem; }
-            .tmw-chip-temp { font-size: .95rem; }
-            .tmw-pop { inset-inline-end: auto; left: 50%; transform: translateX(-50%); }
         }
         .tmw-chip {
             display: flex; align-items: center; gap: .5rem;
@@ -188,6 +185,18 @@
         .tmw-foot { margin: .7rem 0 0; font-size: .68rem; color: var(--c-text-3); line-height: 1.9; }
         .tmw-foot a { color: var(--c-text-3); text-decoration: underline; text-underline-offset: 2px; }
         .tmw-foot a:hover { color: var(--c-info); }
+
+        /* Mobile weather overrides MUST come after the base .tmw-* rules —
+           an earlier block loses the cascade and the chip/popover fall back
+           to desktop sizing. Anchoring the popover to the sticky header
+           (static mount) centers the frame on the viewport: symmetric,
+           fixed, never overflows horizontally. */
+        @media (max-width: 639px) {
+            #timemetro-weather { position: static; }
+            .tmw-chip { padding: .45rem .7rem; gap: .4rem; }
+            .tmw-chip-temp { font-size: .95rem; }
+            .tmw-pop { inset-inline-end: auto; left: 50%; transform: translateX(-50%); }
+        }
         @media (prefers-reduced-motion: no-preference) {
             .tmw-pop:not([hidden]) .tmw-card { animation: tmw-fade-in 360ms ease both; }
             @keyframes tmw-fade-in {
