@@ -217,6 +217,10 @@ check(".hdr-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-ite
       "index.html: header must be brand | centered clock | weather+theme (hdr-grid order)")
 check("background: var(--c-surface-2); border: 1px solid var(--c-border);" in index,
       "index.html: weather chip must use the opaque surface-2 background (readability)")
+check(".tmw-card { background: var(--c-surface);" in index
+      and "box-shadow: 0 12px 32px" in index
+      and ".tmw-detail { background: var(--c-surface-2);" in index,
+      "index.html: weather popover card and detail tiles must be fully opaque, never translucent")
 check("#live-clock { direction: ltr; unicode-bidi: isolate; }" in index
       and "#persian-date { direction: rtl; unicode-bidi: isolate; }" in index,
       "index.html: header clock/date lines must pin explicit bidi direction")
