@@ -217,6 +217,11 @@ check(".hdr-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-ite
       "index.html: header must be brand | centered clock | weather+theme (hdr-grid order)")
 check("background: var(--c-surface-2); border: 1px solid var(--c-border);" in index,
       "index.html: weather chip must use the opaque surface-2 background (readability)")
+check("#live-clock { direction: ltr; unicode-bidi: isolate; }" in index
+      and "#persian-date { direction: rtl; unicode-bidi: isolate; }" in index,
+      "index.html: header clock/date lines must pin explicit bidi direction")
+check(index.count("timeZone: 'Asia/Tehran'") >= 2,
+      "index.html: header clock AND date must compute in Asia/Tehran, not browser tz")
 check("<!-- Weather widget: always Tabriz" not in index,
       "index.html: old main-view weather section must be removed")
 check(".tmw-chip {" in index and ".tmw-pop" in index,

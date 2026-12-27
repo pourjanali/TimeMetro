@@ -121,6 +121,11 @@
         .hdr-brand { justify-self: start; }
         .hdr-controls { justify-self: end; }
         .hdr-clockbox { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        /* Numeric clock is always read left-to-right (HH:MM:SS); the Persian
+           date line is always read right-to-left — pin both explicitly so
+           bidi can never reorder either line. */
+        #live-clock { direction: ltr; unicode-bidi: isolate; }
+        #persian-date { direction: rtl; unicode-bidi: isolate; }
         @media (max-width: 639px) {
             .hdr-grid { grid-template-columns: 1fr; justify-items: center; row-gap: .9rem; }
             .hdr-brand, .hdr-controls { justify-self: center; }
@@ -890,8 +895,13 @@
             },
             updateTime() {
                 if (this.clockElement) {
-                    const now = new Date();
-                    const timeStr = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+                    /* Tehran clock — the site standard (not the browser timezone);
+                       en-GB h23 gives a stable HH:MM:SS string and the element is
+                       direction:ltr so the HH → MM → SS order can never flip. */
+                    const timeStr = new Intl.DateTimeFormat('en-GB', {
+                        timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit',
+                        second: '2-digit', hourCycle: 'h23'
+                    }).format(new Date());
                     this.clockElement.textContent = toPersianDigits(timeStr);
                 }
             }
@@ -906,7 +916,16 @@
             updateDate() {
                 if (this.dateElement) {
                     try {
-                        this.dateElement.textContent = new Date().toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+                        /* Compose the parts explicitly in the Persian order
+                           (weekday day month year) and compute them for the
+                           Tehran calendar day, so no locale/bidi reordering or
+                           browser-timezone mismatch can scramble the line. */
+                        const parts = new Intl.DateTimeFormat('fa-IR', {
+                            timeZone: 'Asia/Tehran', weekday: 'long',
+                            day: 'numeric', month: 'long', year: 'numeric'
+                        }).formatToParts(new Date());
+                        const part = (type) => (parts.find(p => p.type === type) || {}).value || '';
+                        this.dateElement.textContent = [part('weekday'), part('day'), part('month'), part('year')].join(' ');
                     } catch (e) {
                         this.dateElement.textContent = "تاریخ امروز";
                     }
