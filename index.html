@@ -114,10 +114,21 @@
         /* Weather chip lives in the header beside the clock; the full details
            card opens in a small popover anchored to the chip. */
         #timemetro-weather { position: relative; }
+        /* Header layout: brand (start) · clock (center) · weather+theme (end).
+           Grid keeps the clock truly centered at any width; RTL start/end
+           follow the page direction automatically. */
+        .hdr-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }
+        .hdr-brand { justify-self: start; }
+        .hdr-controls { justify-self: end; }
+        .hdr-clockbox { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        @media (max-width: 639px) {
+            .hdr-grid { grid-template-columns: 1fr; justify-items: center; row-gap: .9rem; }
+            .hdr-brand, .hdr-controls { justify-self: center; }
+        }
         .tmw-chip {
             display: flex; align-items: center; gap: .5rem;
             padding: .55rem .85rem; border-radius: 1rem;
-            background: var(--c-surface-50); border: 1px solid var(--c-border);
+            background: var(--c-surface-2); border: 1px solid var(--c-border);
             cursor: pointer; font-family: inherit;
             transition: border-color .2s ease;
         }
@@ -222,8 +233,8 @@
     <!-- Header -->
     <header class="sticky top-0 z-50 bg-header backdrop-blur-md shadow-xl border-b border-card">
         <div class="container mx-auto max-w-6xl px-4 py-4">
-            <div class="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
-                <a href="/" class="flex items-center space-x-4 space-x-reverse cursor-pointer hover:opacity-80 transition-opacity">
+            <div class="hdr-grid">
+                <a href="/" class="hdr-brand flex items-center space-x-4 space-x-reverse cursor-pointer hover:opacity-80 transition-opacity">
                     <div class="flex-shrink-0 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-xl shadow-lg">
                         <img src="https://img.icons8.com/fluency/96/000000/subway.png" alt="لوگوی مترو تبریز" width="96" height="96" class="h-12 w-12 rounded-lg" fetchpriority="high">
                     </div>
@@ -235,23 +246,21 @@
                     </div>
                 </a>
 
-                <div class="flex items-center gap-2">
-                    <div data-theme-switcher></div>
-                    <div class="flex items-center space-x-3 space-x-reverse bg-surface-50 rounded-2xl px-4 py-3 border border-card">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="flex flex-col items-end">
-                            <div id="live-clock" class="text-xl font-bold tabular-nums text-primary">--:--:--</div>
-                            <div id="persian-date" class="text-sm text-secondary">...</div>
-                        </div>
-                    </div>
+                <!-- Clock: centered between brand and controls; two symmetric
+                     lines (time / Persian date) exactly as specified -->
+                <div class="hdr-clockbox bg-surface-50 rounded-2xl px-5 py-3 border border-card">
+                    <div id="live-clock" class="text-xl font-bold tabular-nums text-primary">--:--:--</div>
+                    <div id="persian-date" class="text-sm text-secondary mt-1">...</div>
+                </div>
 
+                <div class="hdr-controls flex items-center gap-2">
                     <!-- TimeMetro weather chip (Tabriz · Open-Meteo; markup injected by /weather.js).
-                         Minimal: icon + current temperature beside the clock; the full details
+                         Minimal: icon + current temperature; the full details
                          card opens in a popover. Stays hidden until a validated response
                          (or cached copy) arrives. -->
                     <section id="timemetro-weather" hidden aria-label="آب‌وهوای تبریز"></section>
+
+                    <div data-theme-switcher></div>
                 </div>
             </div>
         </div>

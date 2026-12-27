@@ -211,6 +211,12 @@ check('id="timemetro-weather"' in index,
       "index.html: weather widget mount missing")
 check(index.index('<header') < index.index('id="timemetro-weather"'),
       "index.html: weather mount must live in the header (chip), not the main flow")
+check(".hdr-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }" in index
+      and 'class="hdr-clockbox' in index
+      and index.index('hdr-brand') < index.index('hdr-clockbox') < index.index('id="timemetro-weather"'),
+      "index.html: header must be brand | centered clock | weather+theme (hdr-grid order)")
+check("background: var(--c-surface-2); border: 1px solid var(--c-border);" in index,
+      "index.html: weather chip must use the opaque surface-2 background (readability)")
 check("<!-- Weather widget: always Tabriz" not in index,
       "index.html: old main-view weather section must be removed")
 check(".tmw-chip {" in index and ".tmw-pop" in index,
