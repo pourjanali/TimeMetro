@@ -126,9 +126,20 @@
            bidi can never reorder either line. */
         #live-clock { direction: ltr; unicode-bidi: isolate; }
         #persian-date { direction: rtl; unicode-bidi: isolate; }
+        /* Mobile: brand on its own centered row; clock + weather + theme share
+           ONE compact centered status row (display:contents promotes the
+           control group's children into the flex flow) — a tidy app-bar-like
+           header instead of three stacked rows. */
         @media (max-width: 639px) {
-            .hdr-grid { grid-template-columns: 1fr; justify-items: center; row-gap: .9rem; }
-            .hdr-brand, .hdr-controls { justify-self: center; }
+            .hdr-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: .7rem; column-gap: .5rem; }
+            .hdr-brand { flex: 0 0 100%; justify-content: center; }
+            .hdr-controls { display: contents; }
+            .hdr-clockbox { padding: .5rem 1.1rem; }
+            #live-clock { font-size: 1.15rem; }
+            #persian-date { font-size: .78rem; margin-top: .15rem; }
+            .tmw-chip { padding: .45rem .7rem; gap: .4rem; }
+            .tmw-chip-temp { font-size: .95rem; }
+            .tmw-pop { inset-inline-end: auto; left: 50%; transform: translateX(-50%); }
         }
         .tmw-chip {
             display: flex; align-items: center; gap: .5rem;
@@ -237,17 +248,17 @@
     
     <!-- Header -->
     <header class="sticky top-0 z-50 bg-header backdrop-blur-md shadow-xl border-b border-card">
-        <div class="container mx-auto max-w-6xl px-4 py-4">
+        <div class="container mx-auto max-w-6xl px-4 py-3 sm:py-4">
             <div class="hdr-grid">
                 <a href="/" class="hdr-brand flex items-center space-x-4 space-x-reverse cursor-pointer hover:opacity-80 transition-opacity">
                     <div class="flex-shrink-0 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-xl shadow-lg">
-                        <img src="https://img.icons8.com/fluency/96/000000/subway.png" alt="لوگوی مترو تبریز" width="96" height="96" class="h-12 w-12 rounded-lg" fetchpriority="high">
+                        <img src="https://img.icons8.com/fluency/96/000000/subway.png" alt="لوگوی مترو تبریز" width="96" height="96" class="h-10 w-10 sm:h-12 sm:w-12 rounded-lg" fetchpriority="high">
                     </div>
                     <div class="text-center sm:text-right">
-                        <h1 class="text-2xl font-bold brand-title">
+                        <h1 class="text-xl sm:text-2xl font-bold brand-title">
                             برنامه مترو تبریز
                         </h1>
-                        <p class="text-sm text-secondary mt-1">جدول زمان‌بندی قطار شهری</p>
+                        <p class="text-xs sm:text-sm text-secondary mt-1">جدول زمان‌بندی قطار شهری</p>
                     </div>
                 </a>
 

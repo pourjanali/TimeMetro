@@ -148,8 +148,8 @@ check("نمایش‌داده‌شده در فوتر" not in changelog,
       "changelog.html: audit wording 'نمایش‌داده‌شده در فوتر' must not appear")
 check("Open-Meteo" in changelog,
       "changelog.html: Open-Meteo weather widget must be documented")
-check("محاسبه‌گر سفر" in changelog and "نسخه ۲.۲.۰" in changelog,
-      "changelog.html: 2.3.0 trip-calculator entry + demoted 2.2.0 section missing")
+check("محاسبه‌گر سفر" in changelog and "نسخه ۲.۲.۰" in changelog and "نسخه ۲.۳.۰" in changelog,
+      "changelog.html: 2.3.1 entry + demoted 2.3.0/2.2.0 history sections missing")
 
 # ---- robots.txt / sitemap / redirects / app.js ----------------------------
 robots = read("robots.txt")
@@ -180,8 +180,8 @@ check((ROOT / "app.js").exists(), "app.js must exist")
 # ---- version single source of truth ----------------------------------------
 versionjs = read("version.js")
 m = re.search(r"TIMEMETRO_VERSION\s*=\s*['\"]([^'\"]+)['\"]", versionjs)
-check(bool(m) and m.group(1) == "2.3.0",
-      "version.js: TIMEMETRO_VERSION must be '2.3.0'")
+check(bool(m) and m.group(1) == "2.3.1",
+      "version.js: TIMEMETRO_VERSION must be '2.3.1'")
 for name, txt in (("index.html", index), ("changelog.html", changelog)):
     check('src="/version.js"' in txt, f"{name}: version.js script missing")
     check("data-timemetro-version" in txt,
@@ -190,10 +190,10 @@ check(re.search(r"نسخه\s*[0-9۰-۹]", index) is None,
       "index.html: hardcoded version number found (must come from version.js)")
 pyproject = read("telegram-bot/pyproject.toml")
 bot_init = read("telegram-bot/bot/__init__.py")
-check('version = "2.3.0"' in pyproject,
-      "telegram-bot/pyproject.toml: version must be 2.3.0")
-check('__version__ = "2.3.0"' in bot_init,
-      "telegram-bot/bot/__init__.py: __version__ must be 2.3.0")
+check('version = "2.3.1"' in pyproject,
+      "telegram-bot/pyproject.toml: version must be 2.3.1")
+check('__version__ = "2.3.1"' in bot_init,
+      "telegram-bot/bot/__init__.py: __version__ must be 2.3.1")
 
 # ---- weather widget (Tabriz-only, Open-Meteo) ------------------------------
 weatherjs = read("weather.js")
@@ -222,6 +222,10 @@ check("#live-clock { direction: ltr; unicode-bidi: isolate; }" in index
       "index.html: header clock/date lines must pin explicit bidi direction")
 check(index.count("timeZone: 'Asia/Tehran'") >= 2,
       "index.html: header clock AND date must compute in Asia/Tehran, not browser tz")
+check(".hdr-brand { flex: 0 0 100%; justify-content: center; }" in index
+      and ".hdr-controls { display: contents; }" in index
+      and ".tmw-pop { inset-inline-end: auto; left: 50%; transform: translateX(-50%); }" in index,
+      "index.html: mobile header status-row redesign (brand row + compact clock/weather/theme row + centered popover) missing")
 check("<!-- Weather widget: always Tabriz" not in index,
       "index.html: old main-view weather section must be removed")
 check(".tmw-chip {" in index and ".tmw-pop" in index,
