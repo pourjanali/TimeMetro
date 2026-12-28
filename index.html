@@ -1012,12 +1012,18 @@
             currentTime: null,
             updateInterval: null,
 
-            calculateMinutesRemaining(trainTime) {
-                const now = new Date();
+            /* Collapsed-by-default schedule: show the next 3 trains; the user
+               can expand the full table (preference is remembered locally). */
+            UPCOMING_COUNT: 3,
+            EXPAND_KEY: 'timemetro-table-expanded',
+            expandedAll: false,
+            tomorrowMode: false,
+
+            calculateMinutesRemaining(trainTime, nowMin) {
+                const base = typeof nowMin === 'number' ? nowMin : this.tehranNowMinutes();
                 const [hours, minutes] = trainTime.split(':').map(Number);
-                const trainDate = new Date();
-                trainDate.setHours(hours, minutes, 0, 0);
-                return Math.max(0, Math.ceil((trainDate - now) / 60000));
+                const diff = (hours * 60 + minutes) - base;
+                return Math.max(0, diff);
             },
 
             init(stationNames) {
@@ -1037,6 +1043,24 @@
                 
                 this.stationSelect.addEventListener('change', () => this.updateSchedule());
                 this.dayTypeSelect.addEventListener('change', () => this.updateSchedule());
+
+                /* One delegated listener for expand/tomorrow/back controls —
+                   survives re-renders of scheduleContainer content. */
+                this.scheduleContainer.addEventListener('click', (ev) => {
+                    const el = ev.target && ev.target.closest('[data-toggle-expand],[data-tomorrow],[data-today]');
+                    if (!el) return;
+                    if (el.hasAttribute('data-tomorrow')) {
+                        this.tomorrowMode = true;
+                    } else if (el.hasAttribute('data-today')) {
+                        this.tomorrowMode = false;
+                    } else if (el.hasAttribute('data-toggle-expand')) {
+                        this.expandedAll = !this.expandedAll;
+                        try { localStorage.setItem(this.EXPAND_KEY, this.expandedAll ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+                    }
+                    this.updateSchedule();
+                });
+
+                try { this.expandedAll = localStorage.getItem(this.EXPAND_KEY) === '1'; } catch (e) { this.expandedAll = false; }
 
                 this.updateInterval = setInterval(() => {
                     if (this.stationSelect.value) this.updateSchedule();
@@ -1062,17 +1086,51 @@
                 const stationIndex = data.stations.indexOf(selectedStation);
                 if (stationIndex === -1) return this.showError('ایستگاه یافت نشد.');
 
-                const now = new Date();
-                this.currentTime = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+                /* Site standard: everything clock-based is Tehran time, not the
+                   browser timezone (a UTC+3 browser showed 30-minute skew). */
+                this.currentTime = this.tehranNowHMS();
 
                 const dir1Times = data.timetable.map(r => r.dir1_times[stationIndex]).filter(Boolean);
                 const dir2Times = data.timetable.map(r => r.dir2_times[stationIndex]).filter(Boolean);
 
                 this.updateSummaryCards(dir1Times, dir2Times, data);
-                
-                const card1 = this.createStationCard(data.direction1_header, dir1Times, 'blue');
-                const card2 = this.createStationCard(data.direction2_header, dir2Times, 'green');
-                this.scheduleContainer.innerHTML = card1 + card2;
+
+                const dayOver = this.findNextTrainIndex(dir1Times) === -1 && this.findNextTrainIndex(dir2Times) === -1;
+
+                /* Tomorrow view (user-initiated): when today's service has ended,
+                   the user may open tomorrow's schedule. Only real rows of
+                   tomorrow's day type are shown — nothing interpolated. */
+                if (this.tomorrowMode) {
+                    const info = this.tomorrowInfo();
+                    if (!info) return this.showError('امکان محاسبهٔ تاریخ فردا نیست.');
+                    const tData = metroDataManager.metroData[info.type];
+                    if (!tData) return this.showError('جدول فردا در دسترس نیست.');
+                    const tIndex = tData.stations.indexOf(selectedStation);
+                    if (tIndex === -1) return this.showError('ایستگاه در جدول فردا یافت نشد.');
+                    const t1 = tData.timetable.map(r => r.dir1_times[tIndex]).filter(Boolean);
+                    const t2 = tData.timetable.map(r => r.dir2_times[tIndex]).filter(Boolean);
+                    const bar = '<div class="rounded-xl border border-card bg-surface-2 p-4 text-center mb-6">' +
+                        '<p class="text-sm font-semibold text-primary">جدول فردا — ' + info.wdFa + ' (' + info.typeLabel + ')</p>' +
+                        '<button type="button" data-today class="mt-3 inline-flex items-center rounded-lg border border-control bg-surface px-4 py-2 text-sm text-primary hover:bg-surface-3 transition-colors duration-200">بازگشت به جدول امروز</button>' +
+                        '</div>';
+                    this.scheduleContainer.innerHTML = bar +
+                        this.createStationCard(data.direction1_header, t1, 'blue', true) +
+                        this.createStationCard(data.direction2_header, t2, 'green', true);
+                    return;
+                }
+
+                let cardsHtml = this.createStationCard(data.direction1_header, dir1Times, 'blue') +
+                                this.createStationCard(data.direction2_header, dir2Times, 'green');
+
+                if (dayOver) {
+                    const info = this.tomorrowInfo();
+                    cardsHtml += '<div class="bg-surface rounded-lg p-5 text-center border border-card">' +
+                        '<p class="text-muted text-sm mb-3">سرویس امروز به پایان رسیده است؛ جدول فردا آماده است.</p>' +
+                        '<button type="button" data-tomorrow class="inline-flex items-center rounded-xl px-5 py-3 text-sm font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition-colors duration-200">نمایش جدول فردا' + (info ? ' (' + info.wdFa + ')' : '') + '</button>' +
+                        '</div>';
+                }
+
+                this.scheduleContainer.innerHTML = cardsHtml;
             },
 
             updateSummaryCards(dir1, dir2, data) {
@@ -1081,13 +1139,13 @@
                     const nextIdx = this.findNextTrainIndex(times);
                     if (nextIdx !== -1) {
                         summaryObj.nextTime.textContent = toPersianDigits(times[nextIdx].substring(0, 5));
-                        summaryObj.countdown.textContent = `${toPersianDigits(this.calculateMinutesRemaining(times[nextIdx]))} دقیقه`;
+                        summaryObj.countdown.textContent = this.formatFaDuration(this.calculateMinutesRemaining(times[nextIdx]));
                         if (times.length > nextIdx + 1) {
                             summaryObj.secondTime.textContent = toPersianDigits(times[nextIdx + 1].substring(0, 5));
-                            summaryObj.secondCountdown.textContent = `${toPersianDigits(this.calculateMinutesRemaining(times[nextIdx + 1]))} دقیقه`;
+                            summaryObj.secondCountdown.textContent = this.formatFaDuration(this.calculateMinutesRemaining(times[nextIdx + 1]));
                         } else {
                             summaryObj.secondTime.textContent = "--:--";
-                            summaryObj.secondCountdown.textContent = "-- دقیقه";
+                            summaryObj.secondCountdown.textContent = "--";
                         }
                     } else {
                         summaryObj.nextTime.textContent = "--:--";
@@ -1102,30 +1160,100 @@
                 if (this.summaryContainer) this.summaryContainer.classList.remove('hidden');
             },
 
-            createStationCard(title, times, themeColor) {
+            /* -------- Tehran clock (site standard) -------- */
+
+            tehranNowHMS() {
+                try {
+                    return new Intl.DateTimeFormat('en-GB', {
+                        timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit',
+                        second: '2-digit', hourCycle: 'h23'
+                    }).format(new Date());
+                } catch (e) { return '00:00:00'; }
+            },
+
+            tehranNowMinutes() {
+                if (this.currentTime) {
+                    const [h, m] = this.currentTime.split(':').map(Number);
+                    return h * 60 + m;
+                }
+                const hms = this.tehranNowHMS();
+                const [h, m] = hms.split(':').map(Number);
+                return h * 60 + m;
+            },
+
+            /* Humanized duration: «۴۵ دقیقه» / «۲ ساعت» / «۱۲ ساعت و ۳۰ دقیقه» —
+               raw minute counts are unreadable for long waits. */
+            formatFaDuration(mins) {
+                const m = Math.max(0, Number(mins) || 0);
+                const h = Math.floor(m / 60);
+                const r = m % 60;
+                if (h === 0) return toPersianDigits(String(r)) + ' دقیقه';
+                if (r === 0) return toPersianDigits(String(h)) + ' ساعت';
+                return toPersianDigits(String(h)) + ' ساعت و ' + toPersianDigits(String(r)) + ' دقیقه';
+            },
+
+            /* Tomorrow's Tehran calendar day: fixed +03:30 (no DST since 2022)
+               makes +24h exactly the next day. Day type follows the site
+               convention: Thu/Fri → holiday, otherwise normal. */
+            tomorrowInfo() {
+                try {
+                    const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                    const wdFa = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', weekday: 'long' }).format(d);
+                    const isHoliday = (wdFa === 'پنجشنبه' || wdFa === 'جمعه');
+                    return { wdFa: wdFa, type: isHoliday ? 'holiday' : 'normal', typeLabel: isHoliday ? 'برنامهٔ تعطیل' : 'برنامهٔ عادی' };
+                } catch (e) { return null; }
+            },
+
+            createStationCard(title, times, themeColor, isTomorrow) {
                 if (times.length === 0) return `<div role="status" class="bg-surface rounded-lg p-5 text-center text-muted border border-card">برای این مسیر زمانی ثبت نشده است.</div>`;
-                
-                const nextTrainIdx = this.findNextTrainIndex(times);
-                let html = `<div class="bg-surface rounded-lg shadow-lg overflow-hidden border border-card"><div class="px-5 py-4 bg-surface-2-50"><h3 class="text-lg font-semibold">${title}</h3></div><div class="p-5"><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">`;
-                
-                times.forEach((time, idx) => {
-                    const isNext = (idx === nextTrainIdx);
-                    const isPast = nextTrainIdx === -1 || idx < nextTrainIdx;
+
+                const UPCOMING_COUNT = 3;
+                const nextIdx = isTomorrow ? 0 : this.findNextTrainIndex(times);
+                const upcoming = nextIdx === -1 ? [] : times.slice(nextIdx);
+                const pastCount = nextIdx === -1 ? times.length : nextIdx;
+
+                const headHtml = `<div class="bg-surface rounded-lg shadow-lg overflow-hidden border border-card"><div class="px-5 py-4 bg-surface-2-50"><h3 class="text-lg font-semibold">${title}${isTomorrow ? ' <span class="text-xs font-medium text-muted">(فردا)</span>' : ''}</h3></div><div class="p-5">`;
+
+                if (upcoming.length === 0) {
+                    return headHtml + `<p class="text-center text-muted text-sm py-4">امروز برای این مسیر قطاری باقی نمانده است.</p></div></div>`;
+                }
+
+                const expandable = upcoming.length > UPCOMING_COUNT;
+                const expanded = !expandable || this.expandedAll;
+                const listPairs = expanded
+                    ? times.map((t, i) => [t, i])
+                    : upcoming.slice(0, UPCOMING_COUNT).map((t, i) => [t, nextIdx + i]);
+
+                let html = headHtml + `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">`;
+
+                listPairs.forEach(([time, idx]) => {
+                    const isNext = !isTomorrow && idx === nextIdx;
+                    const isPast = !isTomorrow && !isNext && idx < nextIdx;
                     const mins = this.calculateMinutesRemaining(time);
                     const timeFa = toPersianDigits(time.substring(0, 5));
-                    const minsFa = toPersianDigits(mins);
-                    
+
                     let classes = "text-center rounded-md p-2 text-lg font-medium tabular-nums transition-colors ";
                     let colorClass = themeColor === 'blue' ? "bg-blue-700 text-white shadow-lg scale-105" : "bg-green-700 text-white shadow-lg scale-105";
-                    
+
                     if (isNext) classes += colorClass;
                     else if (isPast) classes += "bg-surface-2-50 text-muted line-through";
                     else classes += "bg-surface-2 text-primary";
 
-                    const stateText = isNext ? `${minsFa} دقیقه تا حرکت` : isPast ? 'گذشته' : `${minsFa} دقیقه تا حرکت`;
-                    html += `<div class="${classes}" aria-label="حرکت ساعت ${timeFa}، ${stateText}"><div class="font-bold">${timeFa}</div><div class="text-xs mt-1 ${isNext ? (themeColor === 'blue' ? 'text-blue-100' : 'text-green-100') : 'text-muted'}">${isPast ? 'گذشته' : minsFa + ' دقیقه'}</div></div>`;
+                    const stateText = isPast ? 'گذشته' : (isTomorrow ? 'قطار فردا' : this.formatFaDuration(mins) + ' تا حرکت');
+                    const subText = isPast ? 'گذشته' : (isTomorrow ? 'فردا' : this.formatFaDuration(mins));
+                    html += `<div class="${classes}" aria-label="حرکت ساعت ${timeFa}، ${stateText}"><div class="font-bold">${timeFa}</div><div class="text-xs mt-1 ${isNext ? (themeColor === 'blue' ? 'text-blue-100' : 'text-green-100') : 'text-muted'}">${subText}</div></div>`;
                 });
-                return html + `</div></div></div>`;
+
+                html += `</div>`;
+
+                if (expandable) {
+                    const countFa = toPersianDigits(String(upcoming.length));
+                    html += expanded
+                        ? `<div class="mt-4 text-center"><button type="button" data-toggle-expand class="inline-flex items-center rounded-lg border border-control bg-surface-2 px-4 py-2 text-sm text-primary hover:bg-surface-3 transition-colors duration-200">نمایش ${toPersianDigits(String(UPCOMING_COUNT))} قطار بعدی</button></div>`
+                        : `<div class="mt-4 text-center"><button type="button" data-toggle-expand class="inline-flex items-center rounded-lg border border-control bg-surface-2 px-4 py-2 text-sm text-primary hover:bg-surface-3 transition-colors duration-200">نمایش کل جدول (${countFa} قطار${isTomorrow ? ' فردا' : ' باقی‌مانده'})</button></div>`;
+                }
+
+                return html + `</div></div>`;
             },
 
             findNextTrainIndex(times) {
@@ -1154,6 +1282,7 @@
 
 
         // Bootstrap App
+        window.metroApp = metroApp;   // harmless in production; used by tests and debugging
         document.addEventListener('DOMContentLoaded', () => {
             metroApp.showLoading();
             liveClock.init();

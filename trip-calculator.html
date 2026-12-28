@@ -290,6 +290,18 @@
             return faStr(h + ':' + m);
         }
 
+        /* Humanized duration for the UI: «۴۵ دقیقه» / «۲ ساعت» / «۱۲ ساعت و ۳۰ دقیقه».
+           Raw minute counts (e.g. «۵۶۰ دقیقه») are unreadable for long waits. */
+        function faDuration(mins) {
+            var m = Number(mins);
+            if (!isFinite(m) || m < 0) return '—';
+            var h = Math.floor(m / 60);
+            var r = m % 60;
+            if (h === 0) return faStr(String(r)) + ' دقیقه';
+            if (r === 0) return faStr(String(h)) + ' ساعت';
+            return faStr(String(h)) + ' ساعت و ' + faStr(String(r)) + ' دقیقه';
+        }
+
         function esc(s) {
             return String(s).replace(/[&<>"']/g, function (ch) {
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -543,7 +555,7 @@
         window.TripCalculator = {
             calculate: calculate, resolveSchedule: resolveSchedule, parseTimetable: parseTimetable,
             gregorianToJalali: gregorianToJalali, jalaliToGregorianISO: jalaliToGregorianISO,
-            jalaliMonthLength: jalaliMonthLength
+            jalaliMonthLength: jalaliMonthLength, faDuration: faDuration
         };
 
         /* ---------------- UI wiring ---------------- */
@@ -839,7 +851,7 @@
             html += '<div class="tc-arrival-card">' +
                 '<p class="tc-arrival-label">ساعت رسیدن به ' + esc(dest) + '</p>' +
                 '<p class="tc-arrival">' + faHM(r.arr) + '</p>' +
-                '<p class="tc-arrival-sub">' + faStr(String(r.total)) + ' دقیقه از همین لحظه تا رسیدن به مقصد</p>' +
+                '<p class="tc-arrival-sub">' + faDuration(r.total) + ' از همین لحظه تا رسیدن به مقصد</p>' +
                 '</div>';
 
             html += '<p class="tc-section-title">جزئیات سفر</p>';
@@ -847,8 +859,8 @@
             html += detail('مبدأ', esc(origin));
             html += detail('مقصد', esc(dest));
             html += detail('حرکت قطار از مبدأ', faHM(r.dep));
-            html += detail('مدت انتظار', faStr(String(r.wait)) + ' دقیقه');
-            html += detail('مدت سفر در قطار', faStr(String(r.duration)) + ' دقیقه');
+            html += detail('مدت انتظار', faDuration(r.wait));
+            html += detail('مدت سفر در قطار', faDuration(r.duration));
             html += detail('ایستگاه‌های میانی', faStr(String(r.intermediates)) + ' ایستگاه');
             html += detail('جهت حرکت', esc(r.header));
             html += detail('برنامه و تاریخ', esc(sch.label) + ' · ' + esc(jalaliLongLabel(dateStr)) + (tehranWeekdayFa(dateStr) ? ' (' + esc(tehranWeekdayFa(dateStr)) + ')' : ''));
@@ -856,9 +868,9 @@
 
             html += '<p class="tc-section-title">قطارهای در دسترس</p>';
             html += '<div class="tc-chip-row">' +
-                '<span class="tc-chip">این قطار — حرکت <strong>' + faHM(r.dep) + '</strong> · انتظار <strong>' + faStr(String(r.wait)) + '</strong> دقیقه</span>';
+                '<span class="tc-chip">این قطار — حرکت <strong>' + faHM(r.dep) + '</strong> · انتظار <strong>' + faDuration(r.wait) + '</strong></span>';
             if (r.following) {
-                html += '<span class="tc-chip">قطار بعدی — حرکت <strong>' + faHM(r.following.dep) + '</strong> · انتظار <strong>' + faStr(String(r.following.wait)) + '</strong> دقیقه</span>';
+                html += '<span class="tc-chip">قطار بعدی — حرکت <strong>' + faHM(r.following.dep) + '</strong> · انتظار <strong>' + faDuration(r.following.wait) + '</strong></span>';
             }
             html += '</div>';
 
@@ -883,7 +895,7 @@
 
             var summary = 'سفر مترو تبریز: ' + origin + ' ← ' + dest +
                 ' | حرکت ' + r.dep + '، رسیدن ' + r.arr +
-                ' (انتظار ' + r.wait + ' دقیقه، سفر ' + r.duration + ' دقیقه)';
+                ' (انتظار ' + r.wait + ' دقیقه، سفر ' + r.duration + ' دقیقه — بر پایهٔ برنامهٔ منتشرشده)';
 
             var copyBtn = document.getElementById('tc-copy');
             if (copyBtn) {

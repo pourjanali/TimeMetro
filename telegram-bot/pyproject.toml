@@ -1,6 +1,6 @@
 [project]
 name = "timemetro-bot"
-version = "2.3.1"
+version = "2.4.0"
 description = "TimeMetro Tabriz Metro timetable bot — local polling + Cloudflare Worker webhook"
 readme = "README.md"
 requires-python = ">=3.11"
